@@ -187,17 +187,18 @@
   }
 
   function renderStats(c) {
-    const statusClass = c.timed_out ? 'warn' : 'ok';
     const statusText = c.timed_out ? 'timeout · rendered' : 'completed';
     const renderText = c.render_errors === 0 ? '0 runtime errors' : `${c.render_errors} render errors`;
     const statusVariant = c.timed_out ? 'destructive' : 'secondary';
+    const toolErrors = c.tool_errors > 0
+      ? `<span class="badge" data-variant="destructive">${fmtNum(c.tool_errors)} tool errors</span>`
+      : '';
     el.stats.innerHTML = `
       <span class="badge" data-variant="${statusVariant}">${statusText}</span>
       <span class="badge" data-variant="outline">WebGL · ${renderText}</span>
       <span class="badge" data-variant="outline">${fmtTime(c.wall_s)} wall</span>
       <span class="badge" data-variant="outline">${fmtNum(c.output_tokens)} output tok</span>
-      <span class="badge" data-variant="outline">${fmtNum(c.tool_calls)} tool calls</span>
-      <span class="badge" data-variant="outline">${fmtNum(c.tool_errors)} tool errors</span>`;
+      <span class="badge" data-variant="outline">${fmtNum(c.tool_calls)} tool calls</span>${toolErrors}`;
   }
 
   function selectCase(index, updateHash) {
