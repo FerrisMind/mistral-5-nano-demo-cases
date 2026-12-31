@@ -32,9 +32,10 @@ Harness: Pi coding agent 1.12.0, `thinking=high`, MCP: Playwright + Context7. Ea
 
 ## Gallery / preview
 
-The root `index.html` is a static single-page preview:
+The root `index.html` is a static single-page preview built with [Basecoat UI](https://basecoatui.com/) 1.5.2 (vendored under `vendor/`, MIT) in a minimal shadcn-style shell:
 - sidebar with search, category filters, thumbnails and run stats;
 - each generated page runs in an iframe (they are arbitrary standalone HTML/Canvas/WebGL apps);
+- `vendor/` — Basecoat 1.5.2 CSS/JS (minimal shadcn-style UI components)
 - `wasm/gallery_core.wasm` implements filter-aware next/previous navigation (`step_matching`, `clamp_index`, `visible_count`), with a pure-JS fallback;
 - deep links: `#3d_voxel_ship`, etc.
 

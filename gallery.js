@@ -71,11 +71,13 @@
       const { instance } = await WebAssembly.instantiate(await res.arrayBuffer(), {});
       wasm = instance.exports;
       el.wasmBadge.textContent = 'WASM nav active';
-      el.wasmBadge.className = 'pill good';
+      el.wasmBadge.className = 'badge';
+      el.wasmBadge.setAttribute('data-variant', 'secondary');
     } catch (err) {
       wasm = null;
       el.wasmBadge.textContent = 'JS nav fallback';
-      el.wasmBadge.className = 'pill muted';
+      el.wasmBadge.className = 'badge';
+      el.wasmBadge.setAttribute('data-variant', 'outline');
       console.warn('WASM gallery core unavailable:', err);
     }
   }
@@ -132,7 +134,10 @@
     for (const cat of categories) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'chip' + (cat === state.cat ? ' active' : '');
+      btn.className = 'btn chip';
+      btn.dataset.size = 'xs';
+      btn.dataset.variant = cat === state.cat ? 'secondary' : 'ghost';
+      btn.setAttribute('aria-pressed', cat === state.cat ? 'true' : 'false');
       const count = cat === 'All' ? cases.length : cases.filter((c) => c.category === cat).length;
       btn.textContent = `${cat} ${count}`;
       btn.addEventListener('click', () => {
@@ -185,13 +190,14 @@
     const statusClass = c.timed_out ? 'warn' : 'ok';
     const statusText = c.timed_out ? 'timeout · rendered' : 'completed';
     const renderText = c.render_errors === 0 ? '0 runtime errors' : `${c.render_errors} render errors`;
+    const statusVariant = c.timed_out ? 'destructive' : 'secondary';
     el.stats.innerHTML = `
-      <span class="pill ${statusClass}">${statusText}</span>
-      <span class="pill good">WebGL ok · ${renderText}</span>
-      <span class="pill">${fmtTime(c.wall_s)} wall</span>
-      <span class="pill">${fmtNum(c.output_tokens)} output tok</span>
-      <span class="pill">${fmtNum(c.tool_calls)} tool calls</span>
-      <span class="pill">${fmtNum(c.tool_errors)} tool errors</span>`;
+      <span class="badge" data-variant="${statusVariant}">${statusText}</span>
+      <span class="badge" data-variant="outline">WebGL · ${renderText}</span>
+      <span class="badge" data-variant="outline">${fmtTime(c.wall_s)} wall</span>
+      <span class="badge" data-variant="outline">${fmtNum(c.output_tokens)} output tok</span>
+      <span class="badge" data-variant="outline">${fmtNum(c.tool_calls)} tool calls</span>
+      <span class="badge" data-variant="outline">${fmtNum(c.tool_errors)} tool errors</span>`;
   }
 
   function selectCase(index, updateHash) {
