@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A fifteen second generative motion design showreel.">
+  <title>Motion / System — 15 Second Showreel</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    body {
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 40%, #141827 0%, #05070c 72%);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    #frame {
+      position: relative;
+      width: min(100vw, 177.777vh);
+      height: min(100vh, 56.25vw);
+      overflow: hidden;
+      background: #080b12;
+      box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 30px 100px rgba(0,0,0,.55);
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      color: #f4f3ff;
+      font-family: "Courier New", Courier, monospace;
+    }
+    .topline {
+      position: absolute;
+      top: 24px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      font-size: 11px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #c8ff4a;
+      box-shadow: 0 0 16px #c8ff4a;
+    }
+    .edition { color: rgba(244,243,255,.58); }
+    .meta {
+      position: absolute;
+      left: 28px;
+      bottom: 49px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(244,243,255,.7);
+    }
+    #chapterLabel { color: #c8ff4a; font-weight: 700; }
+    .timecode { color: rgba(244,243,255,.48); }
+    .controls {
+      position: absolute;
+      right: 28px;
+      bottom: 45px;
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    button {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 3px;
+      padding: 8px 12px;
+      background: rgba(8,11,18,.62);
+      color: rgba(255,255,255,.86);
+      font: 700 10px/1 "Courier New", Courier, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background .18s ease, color .18s ease, border-color .18s ease;
+    }
+    button:hover, button:focus-visible {
+      outline: none;
+      background: #c8ff4a;
+      border-color: #c8ff4a;
+      color: #080b12;
+    }
+    .hint {
+      position: absolute;
+      right: 28px;
+      bottom: 80px;
+      font-size: 9px;
+      letter-spacing: .12em;
+      color: rgba(244,243,255,.38);
+      text-transform: uppercase;
+    }
+    .progress {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      bottom: 22px;
+      height: 22px;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .progress-track {
+      position: absolute;
+      top: 9px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(255,255,255,.16);
+      overflow: hidden;
+    }
+    #progressFill {
+      width: 0%;
+      height: 100%;
+      background: #c8ff4a;
+      box-shadow: 0 0 12px rgba(200,255,74,.65);
+    }
+    #progressKnob {
+      position: absolute;
+      top: 6px;
+      left: 0%;
+      width: 8px;
+      height: 8px;
+      margin-left: -4px;
+      border-radius: 50%;
+      background: #c8ff4a;
+      box-shadow: 0 0 14px rgba(200,255,74,.7);
+    }
+    @media (max-width: 700px) {
+      .topline { top: 16px; left: 16px; right: 16px; font-size: 9px; }
+      .meta { left: 16px; bottom: 43px; gap: 10px; font-size: 8px; }
+      .controls { right: 16px; bottom: 40px; }
+      .hint { display: none; }
+      .progress { left: 16px; right: 16px; bottom: 15px; }
+      button { padding: 7px 9px; font-size: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="frame" aria-label="Motion design showreel">
+    <canvas id="reel" aria-label="Animated fifteen second motion graphics showreel"></canvas>
+    <div id="hud">
+      <div class="topline">
+        <div class="brand"><span class="brand-dot"></span>MOTION / SYSTEM</div>
+        <div class="edition">SHOWREEL — 15 SEC</div>
+      </div>
+      <div class="meta">
+        <span id="chapterLabel">01 / KINETIC TYPE</span>
+        <span class="timecode" id="timecode">00:00 / 00:15</span>
+      </div>
+      <div class="hint">SPACE TO PAUSE · R TO REPLAY</div>
+      <div class="controls">
+        <button id="playButton" type="button" aria-label="Pause showreel">PAUSE</button>
+        <button id="replayButton" type="button" aria-label="Replay showreel">REPLAY</button>
+      </div>
+      <div class="progress" id="progress" role="slider" tabindex="0" aria-label="Showreel timeline" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0">
+        <div class="progress-track"><div id="progressFill"></div></div>
+        <div id="progressKnob"></div>
+      </div>
+    </div>
+  </main>
+  <script>
+    (() => {
+      'use strict';
+
+      const canvas = document.getElementById('reel');
+      const ctx = canvas.getContext('2d');
+      const frame = document.getElementById('frame');
+      const playButton = document.getElementById('playButton');
+      const replayButton = document.getElementById('replayButton');
+      const progress = document.getElementById('progress');
+      const progressFill = document.getElementById('progressFill');
+      const progressKnob = document.getElementById('progressKnob');
+      const chapterLabel = document.getElementById('chapterLabel');
+      const timecode = document.getElementById('timecode');
+
+      const W = 1600;
+      const H = 900;
+      const DURATION = 15;
+      const TAU = Math.PI * 2;
+      const TRANSITION = 0.48;
+      const palette = ['#c8ff4a', '#8b7cff', '#4fd9ff', '#ff6f91', '#ffb86b'];
+
+      let position = 0;
+      let playing = true;
+      let lastTick = performance.now();
+      let pointerX = 0;
+      let pointerY = 0;
+
+      const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+      const mix = (a, b, amount) => a + (b - a) * amount;
+      const easeOut = value => 1 - Math.pow(1 - clamp(value), 3);
+      const easeInOut = value => {
+        value = clamp(value);
+        return value < .5 ? 4 * value * value * value : 1 - Math.pow(-2 * value + 2, 3) / 2;
+      };
+      const random = seed => {
+        const value = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+        return value - Math.floor(value);
+      };
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(rect.width * ratio));
+        canvas.height = Math.max(1, Math.round(rect.height * ratio));
+      }
+
+      function base(first, second, glow, gx = W * .72, gy = H * .42) {
+        const gradient = ctx.createLinearGradient(0, 0, W, H);
+        gradient.addColorStop(0, first);
+        gradient.addColorStop(1, second);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, W, H);
+        const radial = ctx.createRadialGradient(gx, gy, 0, gx, gy, 720);
+        radial.addColorStop(0, glow);
+        radial.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = radial;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      function grid(color, step = 80, drift = 0, perspective = false) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = .8;
+        for (let x = -step + (drift % step); x < W + step; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, H);
+          ctx.stroke();
+        }
+        for (let y = 0; y < H + step; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+        if (perspective) {
+          ctx.globalAlpha = .55;
+          const horizon = H * .43;
+          for (let i = -8; i <= 8; i++) {
+            ctx.beginPath();
+            ctx.moveTo(W / 2 + i * 42, horizon);
+            ctx.lineTo(W / 2 + i * 190, H);
+            ctx.stroke();
+          }
+          for (let i = 0; i < 9; i++) {
+            const y = horizon + Math.pow(i / 9, 1.8) * (H - horizon);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(W, y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function trackedText(text, x, y, size, tracking, color, align = 'left', weight = 600) {
+        ctx.save();
+        ctx.font = `${weight} ${size}px "Courier New", Courier, monospace`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = color;
+        const characters = Array.from(text);
+        const widths = characters.map(character => ctx.measureText(character).width);
+        const total = widths.reduce((sum, width) => sum + width, 0) + tracking * Math.max(0, characters.length - 1);
+        let cursor = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+        for (let i = 0; i < characters.length; i++) {
+          ctx.fillText(characters[i], cursor, y);
+          cursor += widths[i] + tracking;
+        }
+        ctx.restore();
+      }
+
+      function heroWord(word, x, y, size, progressValue, color, accentIndex = -1, accentColor = '#c8ff4a', bounce = 0, global = 0) {
+        ctx.save();
+        ctx.font = `800 ${size}px Arial, Helvetica, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        const characters = Array.from(word);
+        const widths = characters.map(character => ctx.measureText(character).width);
+        let cursor = x;
+        for (let i = 0; i < characters.length; i++) {
+          const amount = easeOut(clamp((progressValue - i * .055) / .58));
+          const dy = (1 - amount) * size * .62 + (amount > 0 ? Math.sin(global * 8 + i * .7) * bounce * amount : 0);
+          ctx.save();
+          ctx.translate(cursor + widths[i] / 2, y + dy);
+          ctx.rotate((1 - amount) * -.075);
+          const scale = .94 + amount * .06;
+          ctx.scale(scale, scale);
+          ctx.globalAlpha = amount;
+          ctx.fillStyle = i === accentIndex ? accentColor : color;
+          ctx.shadowColor = i === accentIndex ? accentColor : 'rgba(180,170,255,.32)';
+          ctx.shadowBlur = 18 * amount;
+          ctx.fillText(characters[i], 0, 0);
+          if (amount < .96) {
+            ctx.globalAlpha = (1 - amount) * .38;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.strokeText(characters[i], 0, 0);
+          }
+          ctx.restore();
+          cursor += widths[i];
+        }
+        ctx.restore();
+      }
+
+      function line(x1, y1, x2, y2, color, width = 1) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function particles(count, color, global, seed = 0, alpha = .5) {
+        ctx.save();
+        ctx.fillStyle = color;
+        for (let i = 0; i < count; i++) {
+          const speed = 8 + random(i + seed + 4) * 24;
+          const x = (random(i + seed) * W + global * speed) % W;
+          const y = (random(i + seed + 91) * H + Math.sin(global * .7 + i) * 10 + H) % H;
+          const size = 1 + random(i + seed + 17) * 2.5;
+          ctx.globalAlpha = alpha * (.25 + random(i + seed + 33) * .75);
+          ctx.fillRect(x, y, size, size);
+        }
+        ctx.restore();
+      }
+
+      function orbit(cx, cy, radius, rotation, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = .7;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, radius + i * 34, (radius + i * 34) * (.28 + i * .075), rotation + i * .42, 0, TAU);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        for (let i = 0; i < 7; i++) {
+          const angle = rotation * (i % 2 ? -1 : 1) + i * TAU / 7;
+          const r = radius + (i % 4) * 34;
+          const x = cx + Math.cos(angle) * r;
+          const y = cy + Math.sin(angle) * r * (.28 + (i % 4) * .075);
+          ctx.fillStyle = i % 3 === 0 ? '#c8ff4a' : color;
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(x, y, i % 3 === 0 ? 5 : 3, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function projectCube(vertex, rx, ry, cx, cy, scale) {
+        let x = vertex[0] * Math.cos(ry) + vertex[2] * Math.sin(ry);
+        let z = -vertex[0] * Math.sin(ry) + vertex[2] * Math.cos(ry);
+        const y = vertex[1] * Math.cos(rx) - z * Math.sin(rx);
+        z = vertex[1] * Math.sin(rx) + z * Math.cos(rx);
+        const perspective = 1 / (1 + z * .12);
+        return [cx + x * scale * perspective, cy + y * scale * perspective, z];
+      }
+
+      function drawCube(cx, cy, scale, rx, ry, color) {
+        const vertices = [
+          [-1,-1,-1], [1,-1,-1], [1,1,-1], [-1,1,-1],
+          [-1,-1,1], [1,-1,1], [1,1,1], [-1,1,1]
+        ];
+        const edges = [
+          [0,1], [1,2], [2,3], [3,0], [4,5], [5,6], [6,7], [7,4],
+          [0,4], [1,5], [2,6], [3,7]
+        ];
+        const faces = [[0,1,2,3], [4,5,6,7], [0,1,5,4], [3,2,6,7], [0,3,7,4], [1,2,6,5]];
+        const points = vertices.map(vertex => projectCube(vertex, rx, ry, cx, cy, scale));
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const face of faces) {
+          ctx.beginPath();
+          face.forEach((index, i) => i ? ctx.lineTo(points[index][0], points[index][1]) : ctx.moveTo(points[index][0], points[index][1]));
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(76,112,255,.075)';
+          ctx.fill();
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        for (const edge of edges) {
+          const a = points[edge[0]];
+          const b = points[edge[1]];
+          ctx.globalAlpha = .45 + clamp((a[2] + b[2] + 2) / 4) * .4;
+          ctx.beginPath();
+          ctx.moveTo(a[0], a[1]);
+          ctx.lineTo(b[0], b[1]);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        for (const point of points) {
+          ctx.fillStyle = '#b7c9ff';
+          ctx.beginPath();
+          ctx.arc(point[0], point[1], 3, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function flowY(x, row, global) {
+        return H * .53 + (row - 5) * 36 +
+          Math.sin(x * .005 + global * 1.15 + row * .42) * (90 + row * 5) +
+          Math.sin(x * .011 - global * .7 + row) * 34;
+      }
+
+      function drawIntro(local, global) {
+        base('#080b12', '#151026', 'rgba(112,76,255,.28)', 1190, 390);
+        grid('rgba(157,164,255,.12)', 80, global * 12, true);
+        particles(150, '#b9b1ff', global, 2, .32);
+
+        ctx.fillStyle = '#c8ff4a';
+        ctx.fillRect(86, 112, 4, 590);
+        trackedText('MOTION / SYSTEM', 120, 142, 18, 4, '#c8ff4a');
+        trackedText('A SHOWREEL IN FIVE MOVEMENTS', 120, 184, 16, 3, 'rgba(224,225,255,.68)');
+        trackedText('REEL_001', 1480, 112, 15, 3, 'rgba(224,225,255,.5)', 'right');
+
+        heroWord('MOTION', 105, 485, 190, clamp(local / 1.15), '#f5f3ff', 1, '#c8ff4a');
+        trackedText('KINETIC TYPE  /  GENERATIVE FORM  /  RHYTHM', 120, 585, 17, 2, 'rgba(224,225,255,.76)');
+        trackedText('15 SECONDS  /  ONE CONTINUOUS IDEA', 120, 635, 16, 2, '#c8ff4a');
+        trackedText('FORM FOLLOWS FEELING.', 120, 790, 18, 3, 'rgba(224,225,255,.62)');
+
+        const ox = 1240 + Math.sin(global * .8) * 18 + pointerX * 12;
+        const oy = 420 + Math.cos(global * .6) * 12 + pointerY * 10;
+        orbit(ox, oy, 190, global * .42, '#a896ff');
+        ctx.save();
+        ctx.strokeStyle = 'rgba(200,255,74,.75)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 58 + Math.sin(global * 2) * 5, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+        line(1010, 690, 1480, 690, 'rgba(168,150,255,.35)');
+        trackedText('OPENING / 00—03', 1480, 730, 14, 2, 'rgba(224,225,255,.5)', 'right');
+      }
+
+      function drawForm(local, global) {
+        base('#070b16', '#0d1426', 'rgba(45,90,255,.25)', 1160, 410);
+        grid('rgba(111,160,255,.13)', 100, global * 8, true);
+        particles(110, '#8fb8ff', global, 19, .28);
+
+        trackedText('02 / GEOMETRIC SYSTEMS', 105, 150, 17, 3, '#8fb8ff');
+        trackedText('FORM / FUNCTION / FEELING', 1480, 150, 14, 2, 'rgba(224,225,255,.52)', 'right');
+        heroWord('FORM', 100, 355, 190, clamp(local / 1.0), '#eef3ff');
+        trackedText('PRECISION IS EVERYTHING.', 105, 445, 18, 3, 'rgba(224,225,255,.74)');
+        trackedText('X: 024.680   Y: 018.224   Z: 001.000', 105, 780, 15, 2, 'rgba(143,184,255,.65)');
+
+        const cx = 1160 + pointerX * 10;
+        const cy = 445 + pointerY * 8;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(111,160,255,.2)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 190 + i * 42, global * .12 + i * .3, global * .12 + i * .3 + Math.PI * 1.25);
+          ctx.stroke();
+        }
+        ctx.restore();
+        drawCube(cx, cy, 145, global * .22, global * .35, '#8fb8ff');
+        drawCube(1390, 690, 48, -global * .18, global * .28, '#c8ff4a');
+        drawCube(970, 690, 38, global * .16, -global * .24, '#ffb86b');
+
+        line(930, 445, 1390, 445, 'rgba(143,184,255,.35)');
+        line(1160, 205, 1160, 705, 'rgba(143,184,255,.35)');
+        ctx.save();
+        ctx.strokeStyle = '#c8ff4a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 28, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+        trackedText('CONTROL / 002', 1480, 790, 14, 2, 'rgba(143,184,255,.6)', 'right');
+      }
+
+      function drawFlow(local, global) {
+        base('#06110f', '#0b1d22', 'rgba(40,220,180,.22)', 1120, 450);
+        grid('rgba(79,217,255,.09)', 100, global * 10, false);
+        particles(180, '#8fffe1', global, 37, .38);
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const colors = ['rgba(79,217,255,.16)', 'rgba(200,255,74,.13)', 'rgba(139,124,255,.16)', 'rgba(255,111,145,.11)', 'rgba(79,217,255,.12)'];
+        for (let ribbon = 0; ribbon < 7; ribbon++) {
+          ctx.beginPath();
+          for (let x = -100; x <= W + 100; x += 18) {
+            const y = flowY(x, ribbon, global) + (ribbon - 3) * 18;
+            if (x === -100) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          for (let x = W + 100; x >= -100; x -= 18) {
+            const y = flowY(x, ribbon, global) + (ribbon - 3) * 18 + 24 + Math.sin(x * .01 + global) * 8;
+            ctx.lineTo(x, y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = colors[ribbon % colors.length];
+          ctx.fill();
+        }
+        for (let row = 0; row < 13; row++) {
+          ctx.beginPath();
+          for (let x = -100; x <= W + 100; x += 16) {
+            const y = flowY(x, row, global);
+            if (x === -100) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = row % 4 === 0 ? 'rgba(200,255,74,.72)' : row % 3 === 0 ? 'rgba(255,111,145,.58)' : 'rgba(79,217,255,.58)';
+          ctx.lineWidth = row % 4 === 0 ? 2.5 : 1.2;
+          ctx.shadowColor = ctx.strokeStyle;
+          ctx.shadowBlur = 12;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        for (let i = 0; i < 90; i++) {
+          const x = (random(i + 51) * W + global * (25 + random(i) * 55)) % W;
+          const row = i % 13;
+          const y = flowY(x, row, global) + Math.sin(global * 2 + i) * 12;
+          ctx.save();
+          ctx.fillStyle = i % 5 === 0 ? '#c8ff4a' : '#4fd9ff';
+          ctx.globalAlpha = .3 + random(i + 8) * .6;
+          ctx.shadowColor = ctx.fillStyle;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(x, y, 1.5 + random(i + 22) * 2.5, 0, TAU);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        trackedText('03 / ORGANIC SYSTEMS', 105, 150, 17, 3, '#4fd9ff');
+        trackedText('CURRENT / 003', 1480, 150, 14, 2, 'rgba(224,225,255,.52)', 'right');
+        heroWord('FLOW', 100, 340, 190, clamp(local / 1.1), '#effff8');
+        trackedText('FROM RIGID TO RELAXED.', 105, 425, 18, 3, 'rgba(224,255,244,.78)');
+        trackedText('EVERY CURVE HAS A REASON.', 105, 790, 15, 2, 'rgba(143,255,225,.65)');
+        ctx.save();
+        ctx.strokeStyle = 'rgba(200,255,74,.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(1320, 360, 118 + Math.sin(global * 1.4) * 10, -.8, 3.8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawRhythm(local, global) {
+        base('#100914', '#1a0c1c', 'rgba(255,111,145,.24)', 1220, 390);
+        grid('rgba(255,143,170,.1)', 90, global * 9, true);
+        particles(100, '#ffb0c2', global, 63, .25);
+        const beat = Math.pow((Math.sin(global * 7.5) + 1) / 2, 5);
+
+        trackedText('04 / SYNCED TO THE BEAT', 105, 150, 17, 3, '#ff6f91');
+        trackedText('RHYTHM / 004', 1480, 150, 14, 2, 'rgba(224,225,255,.52)', 'right');
+        heroWord('RHYTHM', 90, 300, 150, clamp(local / 1.0), '#fff1f5', -1, '#c8ff4a', 18, global);
+        trackedText('FEEL THE BEAT.', 100, 390, 18, 3, 'rgba(255,225,235,.76)');
+
+        const cx = 1230;
+        const cy = 430;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 72; i++) {
+          const angle = i * TAU / 72 + global * .08;
+          const wave = .5 + .5 * Math.sin(global * 8 + i * .63);
+          const length = 34 + wave * (75 + beat * 75) + random(i + 12) * 35;
+          const inner = 112;
+          const color = i % 7 === 0 ? '#c8ff4a' : i % 3 === 0 ? '#ffb86b' : '#ff6f91';
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = .35 + wave * .55;
+          ctx.lineWidth = i % 7 === 0 ? 4 : 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner);
+          ctx.lineTo(cx + Math.cos(angle) * (inner + length), cy + Math.sin(angle) * (inner + length));
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,111,145,.7)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 75 + beat * 12, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+
+        const baseline = 800;
+        const bars = 46;
+        for (let i = 0; i < bars; i++) {
+          const x = 90 + i * 31;
+          const wave = .5 + .5 * Math.sin(global * 8 + i * .72);
+          const height = 24 + wave * (105 + beat * 100) + random(i + 4) * 45;
+          const color = i % 8 === 0 ? '#c8ff4a' : i % 3 === 0 ? '#ffb86b' : '#ff6f91';
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.globalAlpha = .45 + wave * .45;
+          ctx.shadowColor = color;
+          ctx.shadowBlur = 10;
+          ctx.fillRect(x, baseline - height, 19, height);
+          ctx.restore();
+        }
+        line(90, baseline, 1510, baseline, 'rgba(255,225,235,.38)');
+        trackedText('BPM / 120   ·   KEEP IT MOVING', 100, 855, 14, 2, 'rgba(255,225,235,.58)');
+        trackedText('SIGNAL / 004', 1510, 855, 14, 2, 'rgba(255,225,235,.58)', 'right');
+      }
+
+      function drawFinale(local, global) {
+        base('#080b10', '#11100d', 'rgba(200,255,74,.19)', 1260, 380);
+        grid('rgba(200,255,74,.075)', 100, global * 7, true);
+        particles(190, '#e8ffb0', global, 91, .38);
+        const enter = clamp((local - .12) / 1.05);
+        const second = clamp((local - .28) / 1.0);
+
+        trackedText('05 / FINALE', 110, 140, 17, 3, '#c8ff4a');
+        trackedText('MOTION DESIGNER  /  SHOWREEL 2025', 1480, 140, 14, 2, 'rgba(224,225,255,.58)', 'right');
+        heroWord('MAKE', 100, 340, 180, enter, '#f5f3ff', 0, '#c8ff4a');
+        heroWord('IT MOVE.', 100, 540, 180, second, '#f5f3ff', 4, '#c8ff4a');
+        trackedText('DESIGNED IN CODE', 110, 770, 17, 3, 'rgba(224,225,255,.74)');
+        trackedText('15 SECONDS', 110, 815, 15, 2, '#c8ff4a');
+        trackedText('ENDLESS POSSIBILITIES', 1490, 770, 15, 2, 'rgba(224,225,255,.62)', 'right');
+
+        const cx = 1280 + pointerX * 12;
+        const cy = 400 + pointerY * 10;
+        orbit(cx, cy, 160, global * .5, '#c8ff4a');
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 36; i++) {
+          const angle = i * TAU / 36 + global * .12;
+          const length = 80 + random(i + 5) * 100 + Math.sin(global * 2 + i) * 12;
+          ctx.strokeStyle = i % 4 === 0 ? '#c8ff4a' : 'rgba(139,124,255,.6)';
+          ctx.lineWidth = i % 4 === 0 ? 3 : 1;
+          ctx.globalAlpha = .35 + random(i) * .5;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(angle) * 58, cy + Math.sin(angle) * 58);
+          ctx.lineTo(cx + Math.cos(angle) * (58 + length), cy + Math.sin(angle) * (58 + length));
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.save();
+        ctx.fillStyle = '#c8ff4a';
+        ctx.shadowColor = '#c8ff4a';
+        ctx.shadowBlur = 28;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24 + Math.sin(global * 3) * 3, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+        trackedText('THANK YOU / FOR WATCHING', 1490, 730, 14, 2, 'rgba(224,225,255,.62)', 'right');
+      }
+
+      const scenes = [
+        { start: 0, end: 3.2, label: '01 / KINETIC TYPE', draw: drawIntro },
+        { start: 3.2, end: 6.4, label: '02 / GEOMETRIC FORM', draw: drawForm },
+        { start: 6.4, end: 9.6, label: '03 / ORGANIC FLOW', draw: drawFlow },
+        { start: 9.6, end: 12.8, label: '04 / RHYTHM', draw: drawRhythm },
+        { start: 12.8, end: 15, label: '05 / FINALE', draw: drawFinale }
+      ];
+
+      const grain = document.createElement('canvas');
+      grain.width = 240;
+      grain.height = 135;
+      const grainContext = grain.getContext('2d');
+      const grainImage = grainContext.createImageData(grain.width, grain.height);
+      for (let i = 0; i < grainImage.data.length; i += 4) {
+        const value = Math.floor(random(i * .013) * 255);
+        grainImage.data[i] = value;
+        grainImage.data[i + 1] = value;
+        grainImage.data[i + 2] = value;
+        grainImage.data[i + 3] = 42;
+      }
+      grainContext.putImageData(grainImage, 0, 0);
+
+      function sceneAt(time) {
+        let index = scenes.length - 1;
+        for (let i = 0; i < scenes.length; i++) {
+          if (time < scenes[i].end || i === scenes.length - 1) {
+            index = i;
+            break;
+          }
+        }
+        return index;
+      }
+
+      function drawScene(index, local, global) {
+        ctx.save();
+        scenes[index].draw(local, global);
+        ctx.restore();
+      }
+
+      function clipTransition(index, amount) {
+        const p = easeInOut(amount);
+        ctx.beginPath();
+        if (index === 1) {
+          const x = mix(-280, W + 320, p);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(x, 0);
+          ctx.lineTo(x - 280, H);
+          ctx.lineTo(0, H);
+          ctx.closePath();
+        } else if (index === 2) {
+          const y = mix(-100, H + 100, p);
+          ctx.rect(0, 0, W, y);
+        } else if (index === 3) {
+          const bars = 12;
+          for (let i = 0; i < bars; i++) {
+            const localP = clamp((p - i * .025) / .78);
+            ctx.rect(0, i * H / bars, W * localP, H / bars + 1);
+          }
+        } else {
+          const radius = p * 1900;
+          ctx.arc(W / 2, H / 2, radius, 0, TAU);
+          ctx.closePath();
+        }
+        ctx.clip();
+      }
+
+      function drawWipeEdge(index, local) {
+        if (index === 1) {
+          const p = easeInOut(clamp(local / TRANSITION));
+          const x = mix(-280, W + 320, p);
+          line(x, 0, x - 280, H, 'rgba(200,255,74,.75)', 3);
+        } else if (index === 2) {
+          const y = mix(-100, H + 100, easeInOut(clamp(local / TRANSITION)));
+          line(0, y, W, y, 'rgba(79,217,255,.7)', 3);
+        }
+      }
+
+      function finishFrame() {
+        ctx.save();
+        ctx.globalAlpha = .055;
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.drawImage(grain, 0, 0, W, H);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        const vignette = ctx.createRadialGradient(W / 2, H / 2, 220, W / 2, H / 2, 940);
+        vignette.addColorStop(0, 'rgba(0,0,0,0)');
+        vignette.addColorStop(.72, 'rgba(0,0,0,.08)');
+        vignette.addColorStop(1, 'rgba(0,0,0,.42)');
+        ctx.fillStyle = vignette;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+
+      function render(time) {
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const index = sceneAt(time);
+        const local = time - scenes[index].start;
+        if (index > 0 && local < TRANSITION) {
+          const previous = index - 1;
+          drawScene(previous, scenes[previous].end - scenes[previous].start, time);
+          ctx.save();
+          clipTransition(index, local / TRANSITION);
+          drawScene(index, local, time);
+          ctx.restore();
+          drawWipeEdge(index, local);
+        } else {
+          drawScene(index, local, time);
+        }
+        finishFrame();
+      }
+
+      function formatTime(seconds) {
+        const whole = Math.floor(seconds);
+        return `00:${String(whole).padStart(2, '0')}`;
+      }
+
+      function updateHUD() {
+        const index = sceneAt(position);
+        chapterLabel.textContent = scenes[index].label;
+        timecode.textContent = `${formatTime(position)} / 00:15`;
+        const percent = clamp(position / DURATION) * 100;
+        progressFill.style.width = `${percent}%`;
+        progressKnob.style.left = `${percent}%`;
+        progress.setAttribute('aria-valuenow', position.toFixed(2));
+        playButton.textContent = playing ? 'PAUSE' : position >= DURATION ? 'PLAY' : 'PLAY';
+        playButton.setAttribute('aria-label', playing ? 'Pause showreel' : 'Play showreel');
+      }
+
+      function togglePlay() {
+        if (position >= DURATION) {
+          position = 0;
+          playing = true;
+        } else {
+          playing = !playing;
+        }
+        lastTick = performance.now();
+        updateHUD();
+      }
+
+      function replay() {
+        position = 0;
+        playing = true;
+        lastTick = performance.now();
+        updateHUD();
+      }
+
+      function seek(event) {
+        const rect = progress.getBoundingClientRect();
+        const ratio = clamp((event.clientX - rect.left) / rect.width);
+        position = ratio * DURATION;
+        playing = true;
+        lastTick = performance.now();
+        updateHUD();
+      }
+
+      progress.addEventListener('click', seek);
+      progress.addEventListener('keydown', event => {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          position = clamp(position + (event.key === 'ArrowRight' ? .5 : -.5), 0, DURATION);
+          updateHUD();
+        }
+      });
+      playButton.addEventListener('click', togglePlay);
+      replayButton.addEventListener('click', replay);
+      window.addEventListener('keydown', event => {
+        if (event.code === 'Space') {
+          event.preventDefault();
+          togglePlay();
+        } else if (event.key.toLowerCase() === 'r') {
+          replay();
+        }
+      });
+      frame.addEventListener('pointermove', event => {
+        const rect = frame.getBoundingClientRect();
+        pointerX = clamp((event.clientX - rect.left) / rect.width, -1, 1) * 2 - 1;
+        pointerY = clamp((event.clientY - rect.top) / rect.height, -1, 1) * 2 - 1;
+      });
+      window.addEventListener('resize', resize);
+
+      function tick(now) {
+        const delta = Math.max(0, (now - lastTick) / 1000);
+        lastTick = now;
+        if (playing) {
+          position = Math.min(DURATION, position + delta);
+          if (position >= DURATION) playing = false;
+        }
+        render(position);
+        updateHUD();
+        requestAnimationFrame(tick);
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('t')) {
+        const requestedTime = Number(params.get('t'));
+        if (Number.isFinite(requestedTime)) {
+          position = clamp(requestedTime, 0, DURATION);
+          playing = false;
+        }
+      }
+
+      resize();
+      updateHUD();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

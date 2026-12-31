@@ -1,0 +1,68 @@
+{
+ "case": "app_gummy_bears",
+ "kind": "visual",
+ "label": "nemo_high",
+ "model": "nemochonk-compact",
+ "thinking": "high",
+ "wall_s": 1711.6,
+ "timed_out": false,
+ "exit_code": 0,
+ "assistant_turns": 26,
+ "usage": {
+  "input": 24687,
+  "output": 54734,
+  "total": 1396859
+ },
+ "tool_calls": 25,
+ "tool_errors": 1,
+ "stop_reasons": [
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "stop"
+ ],
+ "final_text": "Created `index.html` with:\n\n- Five translucent, marching-cubes gummy bears in five flavors\n- Soft-body shape matching, stretchy limbs, grabbing, squashing, throwing, collisions, idle hops, and pouring\n- Glossy clearcoat, colored absorption, and tinted contact shadows\n- Editorial product-page UI with flavor swatches, wobble slider, live readouts, and pour button\n\nPlaywright verification passed with no runtime errors (`errors: []`). Only non-blocking GPU readback performance warnings were reported.",
+ "index_exists": true,
+ "index_bytes": 39280,
+ "render": {
+  "rendered": true,
+  "errors": [],
+  "logs": [
+   "warning: [.WebGL-0x6ba400609a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x6ba400609a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x6ba400609a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x6ba400609a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "png_bytes": 201955,
+  "info": {
+   "title": "Gummy Bears — Soft Body Confectionery",
+   "canvas": 1,
+   "scripts": 2,
+   "bodyText": "SOFT CANDY STUDIES  ·  NO. 01\nGummy\nBears.\n\nA little study in elasticity.\nGrab, stretch, squash & throw.\n\nFLAVOR INDEX\nLIVE\nFive little moods.\n\nChoose a color. Make it wobble.\n\nCherry\nOrange\nLemon\nApple\nPineapple\nWOBBLE\n100%\nSTRETCH\n0%\nBOUNCES\n0\nPour more bears  +\nDRAG TO ORBIT  ·  SCROLL TO ZOOM  ·  GRAB A BEAR\nsetting the table…",
+   "webgl": true,
+   "webgpu": true
+  }
+ }
+}

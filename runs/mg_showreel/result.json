@@ -1,0 +1,56 @@
+{
+ "case": "mg_showreel",
+ "kind": "visual",
+ "label": "nemo_high",
+ "model": "nemochonk-compact",
+ "thinking": "high",
+ "wall_s": 1039.1,
+ "timed_out": false,
+ "exit_code": 0,
+ "assistant_turns": 19,
+ "usage": {
+  "input": 8335,
+  "output": 31702,
+  "total": 602326
+ },
+ "tool_calls": 18,
+ "tool_errors": 0,
+ "stop_reasons": [
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "stop"
+ ],
+ "final_text": "Created `index.html`: a polished, self-contained 15-second motion graphics showreel featuring five animated scenes, kinetic typography, geometric and orbital graphics, flowing ribbons, beat-synced visuals, transitions, particles, and playback/scrub/replay controls.\n\nVerified with Playwright: `errors: []` — no runtime errors. The finale was also checked successfully.",
+ "index_exists": true,
+ "index_bytes": 32941,
+ "render": {
+  "rendered": true,
+  "errors": [],
+  "logs": [],
+  "png_bytes": 694141,
+  "info": {
+   "title": "Motion / System — 15 Second Showreel",
+   "canvas": 1,
+   "scripts": 1,
+   "bodyText": "MOTION / SYSTEM\nSHOWREEL — 15 SEC\n03 / ORGANIC FLOW\n00:07 / 00:15\nSPACE TO PAUSE · R TO REPLAY\nPAUSE\nREPLAY",
+   "webgl": true,
+   "webgpu": true
+  }
+ }
+}

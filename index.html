@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mistral 5 Nano Demo Cases — NemoChonk × OpenChamber</title>
+  <meta name="description" content="Mistral 5 Nano (NemoChonk Compact) demo cases on 10 OpenChamber Opus 5.5 prompts, with a switchable web preview.">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">N×O</div>
+      <div>
+        <h1>Mistral 5 Nano <span class="dim">Demo Cases</span></h1>
+        <p class="sub">NemoChonk Compact × OpenChamber · 10 builds</p>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <input id="search" type="search" placeholder="Search title, category, author…" autocomplete="off" aria-label="Search cases">
+    </div>
+
+    <div id="cats" class="chips" aria-label="Category filters"></div>
+
+    <div id="caseList" class="case-list" role="listbox" aria-label="Cases"></div>
+
+    <div class="side-foot">
+      <span id="wasmBadge" class="pill muted">WASM loading…</span>
+      <span class="pill muted">Pi 1.12 · NemoChonk 0.1.99</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="Toggle cases">☰</button>
+      <div class="case-head">
+        <div class="eyebrow">
+          <span id="activeCat"></span>
+          <span class="sep">•</span>
+          <a id="sourceLink" href="#" target="_blank" rel="noopener">Prompt source ↗</a>
+        </div>
+        <h2 id="activeTitle">Loading…</h2>
+      </div>
+      <div id="stats" class="stats"></div>
+      <div class="controls">
+        <button id="prevBtn" class="btn" type="button" title="Previous case (←)">← Prev</button>
+        <button id="nextBtn" class="btn" type="button" title="Next case (→)">Next →</button>
+        <button id="reloadBtn" class="btn" type="button" title="Reload embedded page">Reload</button>
+        <button id="shotBtn" class="btn" type="button" title="Show screenshot">Screenshot</button>
+        <a id="openLink" class="btn accent" href="#" target="_blank" rel="noopener">Open standalone ↗</a>
+        <button id="fullBtn" class="btn" type="button" title="Fullscreen preview">⛶</button>
+      </div>
+    </header>
+
+    <section class="stage" id="stage">
+      <iframe id="frame" title="Generated web build preview" allow="fullscreen; autoplay; clipboard-write; pointer-lock" allowfullscreen></iframe>
+      <div id="loading" class="loading">Loading build…</div>
+    </section>
+  </main>
+</div>
+
+<div id="shotModal" class="modal" hidden>
+  <button class="modal-close" id="shotClose" type="button" aria-label="Close screenshot">×</button>
+  <img id="shotImg" alt="Case screenshot">
+</div>
+
+<script src="gallery-data.js"></script>
+<script src="gallery.js"></script>
+</body>
+</html>

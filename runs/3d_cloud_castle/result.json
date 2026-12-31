@@ -1,0 +1,71 @@
+{
+ "case": "3d_cloud_castle",
+ "kind": "visual",
+ "label": "nemo_high",
+ "model": "nemochonk-compact",
+ "thinking": "high",
+ "wall_s": 1427.7,
+ "timed_out": false,
+ "exit_code": 0,
+ "assistant_turns": 29,
+ "usage": {
+  "input": 18666,
+  "output": 31623,
+  "total": 1020244
+ },
+ "tool_calls": 28,
+ "tool_errors": 0,
+ "stop_reasons": [
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "stop"
+ ],
+ "final_text": "Created `index.html` with a polished real-time Three.js scene featuring:\n\n- A detailed floating castle, rocky island, towers, gatehouse, drawbridge, flags, and waterfall\n- Animated cloud sea, floating fragments, atmospheric sky, lighting, shadows, and bloom\n- Orbit controls, auto-orbit toggle, reset view, and responsive UI\n\nVerified with Playwright: **WebGL active, `errors: []`**. Only harmless GPU readback performance warnings were reported.",
+ "index_exists": true,
+ "index_bytes": 37811,
+ "render": {
+  "rendered": true,
+  "errors": [],
+  "logs": [
+   "warning: [.WebGL-0x7a740060ee00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x7a740060ee00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x7a740060ee00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x7a740060ee00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "png_bytes": 969189,
+  "info": {
+   "title": "Aetheria — The Cloud Castle",
+   "canvas": 1,
+   "scripts": 2,
+   "bodyText": "CELESTIAL REALM · 01\nAETHERIA\nTHE CLOUD CASTLE\nLIVE ATMOSPHERE\n12,480 M ABOVE THE WORLD\nWINDWARD CITADEL\nDrag to orbit · Scroll to explore\nAUTO ORBIT · ON\nRESET VIEW",
+   "webgl": true,
+   "webgpu": true
+  }
+ }
+}

@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gummy Bears — Soft Body Confectionery</title>
+  <style>
+    :root {
+      --ink: #20201d;
+      --muted: #77746d;
+      --line: #e8e5df;
+      --paper: #fbfbf9;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--paper); }
+    body { font-family: Arial, Helvetica, sans-serif; color: var(--ink); }
+    #scene { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    .hero { position: fixed; z-index: 2; left: 42px; top: 34px; pointer-events: none; }
+    .kicker { font-size: 10px; letter-spacing: .19em; text-transform: uppercase; color: var(--muted); }
+    h1 { margin: 20px 0 0; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: clamp(66px, 8.2vw, 126px); line-height: .82; letter-spacing: -.065em; color: var(--ink); }
+    h1 span { display: inline-block; }
+    .subtitle { margin: 25px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); letter-spacing: .01em; }
+    .panel { position: fixed; z-index: 3; right: 34px; top: 50%; transform: translateY(-50%); width: 274px; padding: 22px; background: rgba(255,255,255,.9); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 55px rgba(52,45,35,.08); backdrop-filter: blur(16px); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; font-size: 9px; letter-spacing: .17em; text-transform: uppercase; color: var(--muted); }
+    .live { display: inline-flex; align-items: center; gap: 6px; color: #55715a; letter-spacing: .1em; }
+    .live::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #7ca47e; box-shadow: 0 0 0 3px rgba(124,164,126,.12); }
+    .panel h2 { margin: 18px 0 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 23px; font-weight: 400; letter-spacing: -.025em; }
+    .panel-note { margin: 0 0 18px; font-size: 11px; color: var(--muted); }
+    .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 22px; }
+    .swatch { appearance: none; border: 0; padding: 0; background: transparent; cursor: pointer; color: var(--muted); font: inherit; }
+    .swatch-dot { display: block; width: 31px; height: 31px; margin: 0 auto 7px; border-radius: 50%; border: 1px solid rgba(30,30,25,.08); box-shadow: inset 0 2px 5px rgba(255,255,255,.55), 0 3px 8px rgba(40,30,20,.1); transition: transform .2s ease, box-shadow .2s ease; }
+    .swatch:hover .swatch-dot, .swatch:focus-visible .swatch-dot { transform: translateY(-3px) scale(1.08); box-shadow: inset 0 2px 5px rgba(255,255,255,.7), 0 6px 12px rgba(40,30,20,.15); }
+    .swatch-name { display: block; font-size: 8px; line-height: 1; }
+    .control-label { display: flex; justify-content: space-between; align-items: center; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .control-label output { color: var(--ink); font-variant-numeric: tabular-nums; }
+    input[type='range'] { width: 100%; margin: 12px 0 20px; appearance: none; height: 3px; border-radius: 4px; background: #dedbd4; cursor: pointer; }
+    input[type='range']::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--ink); border: 3px solid white; box-shadow: 0 1px 5px rgba(0,0,0,.18); }
+    input[type='range']::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: var(--ink); border: 3px solid white; }
+    .readouts { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0; margin-bottom: 18px; }
+    .readout + .readout { border-left: 1px solid var(--line); padding-left: 17px; }
+    .readout-label { display: block; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+    .readout-value { display: block; margin-top: 5px; font-family: Georgia, 'Times New Roman', serif; font-size: 25px; font-variant-numeric: tabular-nums; }
+    .pour { width: 100%; border: 0; border-radius: 999px; padding: 13px 16px; background: var(--ink); color: white; font-size: 12px; letter-spacing: .02em; cursor: pointer; transition: transform .2s ease, background .2s ease; }
+    .pour:hover { background: #3b3b35; transform: translateY(-2px); }
+    .pour:active { transform: translateY(0); }
+    .hint { position: fixed; z-index: 2; left: 42px; bottom: 28px; pointer-events: none; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: #99958d; }
+    .toast { position: fixed; z-index: 4; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(8px); padding: 9px 15px; border-radius: 999px; background: rgba(32,32,29,.92); color: white; font-size: 11px; opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .loading { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; background: var(--paper); color: var(--muted); font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 24px; transition: opacity .5s ease; }
+    .loading.hidden { opacity: 0; pointer-events: none; }
+    @media (max-width: 760px) {
+      .hero { left: 22px; top: 22px; }
+      h1 { font-size: 58px; margin-top: 15px; }
+      .subtitle { margin-top: 18px; font-size: 11px; }
+      .panel { right: 18px; top: auto; bottom: 76px; transform: none; width: 232px; padding: 16px; }
+      .panel h2 { font-size: 19px; }
+      .panel-note, .swatches { margin-bottom: 12px; }
+      .hint { display: none; }
+      .toast { bottom: 18px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-label="Interactive translucent gummy bears on a white table"></canvas>
+  <header class="hero">
+    <div class="kicker">Soft candy studies &nbsp;·&nbsp; No. 01</div>
+    <h1>Gummy<br><span>Bears.</span></h1>
+    <p class="subtitle">A little study in elasticity.<br>Grab, stretch, squash &amp; throw.</p>
+  </header>
+  <aside class="panel" aria-label="Gummy bear controls">
+    <div class="panel-head"><span>Flavor index</span><span class="live">Live</span></div>
+    <h2>Five little moods.</h2>
+    <p class="panel-note">Choose a color. Make it wobble.</p>
+    <div class="swatches" id="swatches"></div>
+    <label class="control-label" for="wobble">Wobble <output id="wobble-value" for="wobble">100%</output></label>
+    <input id="wobble" type="range" min="0" max="160" value="100" step="1" aria-label="Wobble amount">
+    <div class="readouts">
+      <div class="readout"><span class="readout-label">Stretch</span><span class="readout-value" id="stretch">0%</span></div>
+      <div class="readout"><span class="readout-label">Bounces</span><span class="readout-value" id="bounces">0</span></div>
+    </div>
+    <button class="pour" id="pour" type="button">Pour more bears&nbsp; +</button>
+  </aside>
+  <div class="hint">Drag to orbit &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Grab a bear</div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="loading" id="loading">setting the table…</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // -------------------------------------------------------------------------
+    // Renderer, table, and studio light
+    // -------------------------------------------------------------------------
+    const canvas = document.getElementById('scene');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xfbfbf9);
+    scene.fog = new THREE.Fog(0xfbfbf9, 13, 29);
+
+    const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.1, 100);
+    const cameraTarget = new THREE.Vector3(0, 0.9, 0);
+    let orbitRadius = 9.4;
+    let orbitTheta = 0.38;
+    let orbitPhi = 1.12;
+
+    function updateCamera() {
+      const sinPhi = Math.sin(orbitPhi);
+      camera.position.set(
+        cameraTarget.x + orbitRadius * sinPhi * Math.sin(orbitTheta),
+        cameraTarget.y + orbitRadius * Math.cos(orbitPhi),
+        cameraTarget.z + orbitRadius * sinPhi * Math.cos(orbitTheta)
+      );
+      camera.lookAt(cameraTarget);
+    }
+    updateCamera();
+
+    const table = new THREE.Mesh(
+      new THREE.PlaneGeometry(200, 200),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0 })
+    );
+    table.rotation.x = -Math.PI / 2;
+    table.position.y = -0.015;
+    table.receiveShadow = true;
+    scene.add(table);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xe9e5dc, 2.1));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.1);
+    keyLight.position.set(-3.5, 7, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -6;
+    keyLight.shadow.camera.right = 6;
+    keyLight.shadow.camera.top = 6;
+    keyLight.shadow.camera.bottom = -6;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 20;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.radius = 4;
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xfff3e7, 1.25);
+    fillLight.position.set(4, 3, -4);
+    scene.add(fillLight);
+    const rimLight = new THREE.PointLight(0xffffff, 18, 16, 2);
+    rimLight.position.set(0, 5, -3);
+    scene.add(rimLight);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const environmentTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    scene.environment = environmentTarget.texture;
+    pmrem.dispose();
+
+    // -------------------------------------------------------------------------
+    // Flavors and candy materials
+    // -------------------------------------------------------------------------
+    const flavors = [
+      { name: 'Cherry', color: 0xffffff, attenuation: 0xd21f3f, transmission: 0.98, thickness: 0.9, attenuationDistance: 0.48, shadow: 0xe84762, css: '#e84f68' },
+      { name: 'Orange', color: 0xffffff, attenuation: 0xe86a1f, transmission: 0.98, thickness: 0.85, attenuationDistance: 0.58, shadow: 0xf47c28, css: '#f58a35' },
+      { name: 'Lemon', color: 0xffffff, attenuation: 0xf2c82e, transmission: 0.98, thickness: 0.82, attenuationDistance: 0.68, shadow: 0xe9c62e, css: '#f4d33e' },
+      { name: 'Apple', color: 0xffffff, attenuation: 0x65b83e, transmission: 0.98, thickness: 0.85, attenuationDistance: 0.55, shadow: 0x79bd48, css: '#86ca50' },
+      { name: 'Pineapple', color: 0xffffff, attenuation: 0xe7ce83, transmission: 0.99, thickness: 0.55, attenuationDistance: 1.8, shadow: 0xe5cf83, css: '#f3e7b5' }
+    ];
+    const materialCache = flavors.map(flavor => new THREE.MeshPhysicalMaterial({
+      color: flavor.color,
+      roughness: 0.09,
+      metalness: 0,
+      transmission: flavor.transmission,
+      thickness: flavor.thickness,
+      ior: 1.46,
+      attenuationColor: new THREE.Color(flavor.attenuation),
+      attenuationDistance: flavor.attenuationDistance,
+      clearcoat: 1,
+      clearcoatRoughness: 0.055,
+      specularIntensity: 1,
+      envMapIntensity: 1.35,
+      side: THREE.FrontSide
+    }));
+
+    const swatches = document.getElementById('swatches');
+    flavors.forEach((flavor, index) => {
+      const button = document.createElement('button');
+      button.className = 'swatch';
+      button.type = 'button';
+      button.title = `Drop in ${flavor.name}`;
+      button.innerHTML = `<span class="swatch-dot" style="background:${flavor.css}"></span><span class="swatch-name">${flavor.name}</span>`;
+      button.addEventListener('click', () => dropFlavor(index));
+      swatches.appendChild(button);
+    });
+
+    // A white alpha texture lets each shadow inherit its bear's color.
+    function makeShadowTexture() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      const gradient = ctx.createRadialGradient(64, 64, 3, 64, 64, 62);
+      gradient.addColorStop(0, 'rgba(255,255,255,0.72)');
+      gradient.addColorStop(0.35, 'rgba(255,255,255,0.38)');
+      gradient.addColorStop(0.72, 'rgba(255,255,255,0.1)');
+      gradient.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 128, 128);
+      const texture = new THREE.CanvasTexture(c);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+    const shadowTexture = makeShadowTexture();
+
+    // -------------------------------------------------------------------------
+    // Soft body template: design-space mass points and volume-preserving links
+    // -------------------------------------------------------------------------
+    const FIELD_EXTENT = 1.6;
+    const FIXED_DT = 1 / 60;
+    const FLOOR_Y = 0.93;
+    const restTemplate = [
+      { key: 'body',  p: new THREE.Vector3(0, -0.02, 0),    strength: 0.95, radius: 0.32 },
+      { key: 'belly', p: new THREE.Vector3(0, -0.32, 0.04), strength: 0.78, radius: 0.29 },
+      { key: 'head',  p: new THREE.Vector3(0, 0.48, 0),     strength: 0.82, radius: 0.30 },
+      { key: 'earL',  p: new THREE.Vector3(-0.25, 0.78, 0), strength: 0.24, radius: 0.165 },
+      { key: 'earR',  p: new THREE.Vector3(0.25, 0.78, 0),  strength: 0.24, radius: 0.165 },
+      { key: 'snout', p: new THREE.Vector3(0, 0.30, 0.22),  strength: 0.30, radius: 0.19 },
+      { key: 'handL', p: new THREE.Vector3(-0.52, -0.02, 0.02), strength: 0.25, radius: 0.17 },
+      { key: 'handR', p: new THREE.Vector3(0.52, -0.02, 0.02),  strength: 0.25, radius: 0.17 },
+      { key: 'footL', p: new THREE.Vector3(-0.32, -0.70, 0.05), strength: 0.34, radius: 0.195 },
+      { key: 'footR', p: new THREE.Vector3(0.32, -0.70, 0.05),  strength: 0.34, radius: 0.195 }
+    ];
+    const pointIndex = Object.fromEntries(restTemplate.map((p, i) => [p.key, i]));
+    const linkDefs = [
+      ['head', 'body'], ['head', 'snout'], ['head', 'earL'], ['head', 'earR'],
+      ['body', 'belly'], ['body', 'handL'], ['body', 'handR'],
+      ['body', 'footL'], ['body', 'footR'], ['belly', 'footL'], ['belly', 'footR']
+    ];
+    const restCentroid = new THREE.Vector3();
+    restTemplate.forEach(p => restCentroid.add(p.p));
+    restCentroid.multiplyScalar(1 / restTemplate.length);
+    const restOffsets = restTemplate.map(p => p.p.clone().sub(restCentroid));
+    const baseLinks = linkDefs.map(([a, b]) => {
+      const pa = restTemplate[pointIndex[a]].p;
+      const pb = restTemplate[pointIndex[b]].p;
+      return { a: pointIndex[a], b: pointIndex[b], rest: pa.distanceTo(pb) };
+    });
+
+    const bears = [];
+    let nextBearId = 0;
+    let bounces = 0;
+    let wobble = 1;
+    let flavorCursor = 0;
+    let toastTimer = 0;
+    const stretchElement = document.getElementById('stretch');
+    const bouncesElement = document.getElementById('bounces');
+    const wobbleElement = document.getElementById('wobble');
+    const wobbleValue = document.getElementById('wobble-value');
+    const toastElement = document.getElementById('toast');
+
+    function showToast(message) {
+      toastElement.textContent = message;
+      toastElement.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastElement.classList.remove('show'), 1900);
+    }
+
+    const eyeGeometry = new THREE.SphereGeometry(1, 16, 12);
+    const detailMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x35171c, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.1
+    });
+
+    function createBear(flavorIndex, position, velocity = new THREE.Vector3()) {
+      const flavor = flavors[flavorIndex % flavors.length];
+      const mesh = new MarchingCubes(28, materialCache[flavorIndex % flavors.length], false, false, 24000);
+      mesh.isolation = 80;
+      mesh.scale.setScalar(FIELD_EXTENT);
+      mesh.frustumCulled = false;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+
+      const shadowMaterial = new THREE.MeshBasicMaterial({
+        map: shadowTexture, color: flavor.shadow, transparent: true, opacity: 0.32,
+        depthWrite: false, side: THREE.DoubleSide
+      });
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 1.65), shadowMaterial);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.008;
+      scene.add(shadow);
+
+      const initialQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 0.28);
+      const bear = {
+        id: nextBearId++, flavorIndex: flavorIndex % flavors.length, root: position.clone(), rootVel: velocity.clone(),
+        quat: initialQuat, angular: new THREE.Vector3(), points: [], links: [], mesh, shadow,
+        grab: null, squash: 0, nextHop: 2 + Math.random() * 4, bounceCooldown: 0, age: 0,
+        eyeL: new THREE.Mesh(eyeGeometry, detailMaterial),
+        eyeR: new THREE.Mesh(eyeGeometry, detailMaterial),
+        nose: new THREE.Mesh(eyeGeometry, detailMaterial)
+      };
+      bear.points = restTemplate.map((template, index) => {
+        const pos = template.p.clone().applyQuaternion(initialQuat).add(position);
+        return { ...template, rest: template.p.clone(), pos, vel: velocity.clone(), index };
+      });
+      bear.links = baseLinks.map(link => ({ ...link }));
+      mesh.userData.bear = bear;
+      [bear.eyeL, bear.eyeR, bear.nose].forEach(detail => {
+        detail.castShadow = false;
+        scene.add(detail);
+      });
+      bear.eyeL.scale.set(0.045, 0.06, 0.026);
+      bear.eyeR.scale.set(0.045, 0.06, 0.026);
+      bear.nose.scale.set(0.055, 0.036, 0.035);
+      bears.push(bear);
+      trimBears();
+      return bear;
+    }
+
+    function removeBear(bear) {
+      scene.remove(bear.mesh, bear.shadow, bear.eyeL, bear.eyeR, bear.nose);
+      bear.mesh.geometry.dispose();
+      bear.shadow.geometry.dispose();
+      bear.shadow.material.dispose();
+      const index = bears.indexOf(bear);
+      if (index >= 0) bears.splice(index, 1);
+    }
+
+    function trimBears() {
+      while (bears.length > 10) {
+        const candidate = bears.find(bear => !bear.grab);
+        if (!candidate) break;
+        removeBear(candidate);
+      }
+    }
+
+    function dropFlavor(index) {
+      const position = new THREE.Vector3((Math.random() - 0.5) * 2.8, 4.4 + Math.random() * 0.5, (Math.random() - 0.5) * 1.7);
+      const velocity = new THREE.Vector3((Math.random() - 0.5) * 0.35, -1.1, (Math.random() - 0.5) * 0.25);
+      createBear(index, position, velocity);
+      showToast(`${flavors[index].name} just dropped in.`);
+    }
+
+    document.getElementById('pour').addEventListener('click', () => {
+      for (let i = 0; i < 4; i++) {
+        const position = new THREE.Vector3((Math.random() - 0.5) * 3.2, 4.6 + i * 0.32, (Math.random() - 0.5) * 1.8);
+        const velocity = new THREE.Vector3((Math.random() - 0.5) * 0.45, -1.25, (Math.random() - 0.5) * 0.3);
+        createBear((flavorCursor + i) % flavors.length, position, velocity);
+      }
+      flavorCursor = (flavorCursor + 4) % flavors.length;
+      showToast('A fresh handful, incoming.');
+    });
+    wobbleElement.addEventListener('input', () => {
+      wobble = Math.max(0.25, Number(wobbleElement.value) / 100);
+      wobbleValue.textContent = `${wobbleElement.value}%`;
+    });
+
+    // -------------------------------------------------------------------------
+    // Polar-decomposition shape matching and soft-point integration
+    // -------------------------------------------------------------------------
+    const tempV1 = new THREE.Vector3();
+    const tempV2 = new THREE.Vector3();
+    const tempV3 = new THREE.Vector3();
+    const tempQ1 = new THREE.Quaternion();
+    const tempQ2 = new THREE.Quaternion();
+    const tempMatrix = new THREE.Matrix4();
+    const shapeCentroid = new THREE.Vector3();
+    const covariance = new Array(9).fill(0);
+
+    function invert3(m) {
+      const a = m[0], b = m[1], c = m[2];
+      const d = m[3], e = m[4], f = m[5];
+      const g = m[6], h = m[7], i = m[8];
+      const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+      if (Math.abs(det) < 1e-8) return null;
+      const invDet = 1 / det;
+      return [
+        (e * i - f * h) * invDet, (c * h - b * i) * invDet, (b * f - c * e) * invDet,
+        (f * g - d * i) * invDet, (a * i - c * g) * invDet, (c * d - a * f) * invDet,
+        (d * h - e * g) * invDet, (b * g - a * h) * invDet, (a * e - b * d) * invDet
+      ];
+    }
+
+    function polarRotation(covariance) {
+      let r = covariance.slice();
+      for (let iteration = 0; iteration < 8; iteration++) {
+        const inverse = invert3(r);
+        if (!inverse) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+        // inverse transpose is the next factor in the polar iteration
+        const it = [inverse[0], inverse[3], inverse[6], inverse[1], inverse[4], inverse[7], inverse[2], inverse[5], inverse[8]];
+        r = r.map((value, i) => 0.5 * (value + it[i]));
+      }
+      const determinant = r[0] * (r[4] * r[8] - r[5] * r[7]) - r[1] * (r[3] * r[8] - r[5] * r[6]) + r[2] * (r[3] * r[7] - r[4] * r[6]);
+      if (determinant < 0) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+      return r;
+    }
+
+    function quaternionFromRotation(r) {
+      tempMatrix.set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1);
+      return tempQ2.setFromRotationMatrix(tempMatrix);
+    }
+
+    function integrateBear(bear, dt) {
+      bear.age += dt;
+      bear.bounceCooldown = Math.max(0, bear.bounceCooldown - dt);
+      bear.squash *= Math.exp(-3.8 * dt);
+
+      bear.rootVel.y -= 9.8 * dt;
+      bear.rootVel.multiplyScalar(Math.exp(-0.11 * dt));
+      bear.root.addScaledVector(bear.rootVel, dt);
+
+      if (bear.angular.lengthSq() > 0.0001) {
+        const angle = bear.angular.length() * dt;
+        tempV1.copy(bear.angular).normalize();
+        tempQ1.setFromAxisAngle(tempV1, angle);
+        bear.quat.premultiply(tempQ1).normalize();
+        bear.angular.multiplyScalar(Math.exp(-2.2 * dt));
+      }
+
+      if (bear.grab) {
+        tempV1.copy(bear.grab.target).sub(bear.root);
+        bear.rootVel.addScaledVector(tempV1, 0.65 * dt);
+        if (bear.grab.index === pointIndex.head) {
+          const compression = THREE.MathUtils.clamp((bear.grab.startPoint.y - bear.grab.target.y) / 0.5, 0, 1);
+          bear.squash = Math.max(bear.squash, compression);
+        }
+      }
+
+      const spring = 34 * wobble;
+      const damping = Math.exp(-(1.65 / wobble) * dt);
+      for (const point of bear.points) {
+        tempV1.copy(point.rest).applyQuaternion(bear.quat).add(bear.root);
+        tempV2.copy(tempV1).sub(point.pos).multiplyScalar(spring);
+        if (bear.grab && bear.grab.index === point.index) {
+          tempV3.copy(bear.grab.target).sub(point.pos).multiplyScalar(92 * wobble);
+          tempV2.add(tempV3);
+        } else if (bear.squash > 0.02 && point.rest.x !== 0) {
+          tempV3.set(Math.sign(point.rest.x) * bear.squash * 1.8, -bear.squash * 0.8, 0);
+          tempV2.add(tempV3);
+        }
+        point.vel.addScaledVector(tempV2, dt);
+        point.vel.multiplyScalar(damping);
+        point.pos.addScaledVector(point.vel, dt);
+      }
+
+      // Shape matching: find the best-fit rotation of the rest configuration.
+      shapeCentroid.set(0, 0, 0);
+      for (const point of bear.points) shapeCentroid.add(point.pos);
+      shapeCentroid.multiplyScalar(1 / bear.points.length);
+      covariance.fill(0);
+      const centroid = shapeCentroid;
+      for (let i = 0; i < bear.points.length; i++) {
+        const current = tempV2.copy(bear.points[i].pos).sub(centroid);
+        const rest = restOffsets[i];
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 3; col++) covariance[row * 3 + col] += current.getComponent(row) * rest.getComponent(col);
+        }
+      }
+      const rotation = polarRotation(covariance);
+      const rotationQuat = quaternionFromRotation(rotation);
+      bear.quat.slerp(rotationQuat, Math.min(0.28, 0.16 * wobble)).normalize();
+
+      for (let i = 0; i < bear.points.length; i++) {
+        const point = bear.points[i];
+        tempV1.set(
+          rotation[0] * restOffsets[i].x + rotation[1] * restOffsets[i].y + rotation[2] * restOffsets[i].z,
+          rotation[3] * restOffsets[i].x + rotation[4] * restOffsets[i].y + rotation[5] * restOffsets[i].z,
+          rotation[6] * restOffsets[i].x + rotation[7] * restOffsets[i].y + rotation[8] * restOffsets[i].z
+        );
+        tempV1.add(centroid);
+        const amount = bear.grab && bear.grab.index === point.index ? 0.035 : Math.min(0.24, 0.16 * wobble);
+        point.pos.lerp(tempV1, amount);
+      }
+
+      // Distance constraints keep the limbs and neck from collapsing.
+      for (let iteration = 0; iteration < 2; iteration++) {
+        for (const link of bear.links) {
+          const a = bear.points[link.a];
+          const b = bear.points[link.b];
+          tempV1.copy(b.pos).sub(a.pos);
+          const distance = tempV1.length();
+          if (distance < 1e-5) continue;
+          const correction = (distance - link.rest) / distance;
+          const aPinned = bear.grab && bear.grab.index === a.index;
+          const bPinned = bear.grab && bear.grab.index === b.index;
+          // A grabbed link is intentionally compliant: the neck and limbs
+          // can extend, while the remaining links preserve the bear's volume.
+          if (aPinned || bPinned) continue;
+          a.pos.addScaledVector(tempV1, correction * 0.5);
+          b.pos.addScaledVector(tempV1, -correction * 0.5);
+        }
+      }
+
+      // The table is a soft, springy floor for every mass point.
+      for (const point of bear.points) {
+        const floor = 0.018 + point.radius;
+        if (point.pos.y < floor) {
+          point.pos.y = floor;
+          if (point.vel.y < 0) point.vel.y *= -0.24;
+          point.vel.x *= 0.91;
+          point.vel.z *= 0.91;
+        }
+      }
+
+      if (bear.root.y < FLOOR_Y) {
+        const impact = bear.rootVel.y;
+        bear.root.y = FLOOR_Y;
+        if (impact < -1.15 && bear.bounceCooldown <= 0) {
+          bear.rootVel.y = -impact * 0.32;
+          bear.rootVel.x *= 0.82;
+          bear.rootVel.z *= 0.82;
+          bear.squash = Math.min(1, -impact / 5);
+          bear.bounceCooldown = 0.28;
+          bounces++;
+          bouncesElement.textContent = String(bounces);
+        } else if (bear.rootVel.y < 0) {
+          bear.rootVel.y = 0;
+        }
+      }
+      bear.root.x = THREE.MathUtils.clamp(bear.root.x, -4.4, 4.4);
+      bear.root.z = THREE.MathUtils.clamp(bear.root.z, -3.1, 3.1);
+
+      if (!bear.grab && bear.age > bear.nextHop && bear.root.y < FLOOR_Y + 0.35) {
+        bear.rootVel.y = 1.35 + Math.random() * 0.65;
+        for (const point of bear.points) point.vel.y += 0.32;
+        bear.nextHop = bear.age + 3 + Math.random() * 5;
+      }
+    }
+
+    function resolveBearCollisions() {
+      const minDistance = 1.04;
+      for (let i = 0; i < bears.length; i++) {
+        for (let j = i + 1; j < bears.length; j++) {
+          const a = bears[i], b = bears[j];
+          tempV1.copy(b.root).sub(a.root);
+          const distance = tempV1.length();
+          if (distance >= minDistance) continue;
+          if (distance < 0.001) tempV1.set(1, 0, 0);
+          else tempV1.multiplyScalar(1 / distance);
+          const push = (minDistance - distance) * 0.5;
+          a.root.addScaledVector(tempV1, -push);
+          b.root.addScaledVector(tempV1, push);
+          const relative = tempV2.copy(b.rootVel).sub(a.rootVel).dot(tempV1);
+          if (relative < 0) {
+            const impulse = -relative * 0.42;
+            a.rootVel.addScaledVector(tempV1, -impulse);
+            b.rootVel.addScaledVector(tempV1, impulse);
+          }
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Implicit surface rendering. Each point is a metaball; links are sampled
+    // as additional, thinning metaball strands rather than separate limbs.
+    // -------------------------------------------------------------------------
+    const localPoints = restTemplate.map(() => new THREE.Vector3());
+    const inverseQuat = new THREE.Quaternion();
+
+    function updateBearMesh(bear) {
+      bear.mesh.position.copy(bear.root);
+      bear.mesh.quaternion.copy(bear.quat);
+      inverseQuat.copy(bear.quat).invert();
+      for (let i = 0; i < bear.points.length; i++) {
+        localPoints[i].copy(bear.points[i].pos).sub(bear.root).applyQuaternion(inverseQuat);
+        const limit = FIELD_EXTENT * 0.965;
+        localPoints[i].x = THREE.MathUtils.clamp(localPoints[i].x, -limit, limit);
+        localPoints[i].y = THREE.MathUtils.clamp(localPoints[i].y, -limit, limit);
+        localPoints[i].z = THREE.MathUtils.clamp(localPoints[i].z, -limit, limit);
+      }
+      bear.mesh.reset();
+      for (let i = 0; i < bear.points.length; i++) {
+        const point = bear.points[i];
+        const p = localPoints[i];
+        bear.mesh.addBall(
+          p.x / FIELD_EXTENT * 0.5 + 0.5,
+          p.y / FIELD_EXTENT * 0.5 + 0.5,
+          p.z / FIELD_EXTENT * 0.5 + 0.5,
+          point.strength, 12
+        );
+      }
+      // A compressed head transfers volume into two soft side bulges.
+      if (bear.squash > 0.04) {
+        const body = localPoints[pointIndex.body];
+        for (const side of [-1, 1]) {
+          tempV1.copy(body);
+          tempV1.x += side * (0.25 + bear.squash * 0.12);
+          tempV1.y -= bear.squash * 0.08;
+          bear.mesh.addBall(
+            tempV1.x / FIELD_EXTENT * 0.5 + 0.5,
+            tempV1.y / FIELD_EXTENT * 0.5 + 0.5,
+            tempV1.z / FIELD_EXTENT * 0.5 + 0.5,
+            0.38 * bear.squash, 12
+          );
+        }
+      }
+      for (const link of bear.links) {
+        const a = localPoints[link.a], b = localPoints[link.b];
+        const stretch = Math.max(1, a.distanceTo(b) / link.rest);
+        const strandStrength = 0.16 / Math.pow(stretch, 1.2);
+        for (let sample = 1; sample <= 3; sample++) {
+          const t = sample / 4;
+          tempV1.copy(a).lerp(b, t);
+          bear.mesh.addBall(
+            tempV1.x / FIELD_EXTENT * 0.5 + 0.5,
+            tempV1.y / FIELD_EXTENT * 0.5 + 0.5,
+            tempV1.z / FIELD_EXTENT * 0.5 + 0.5,
+            strandStrength, 12
+          );
+        }
+      }
+      bear.mesh.update();
+
+      const head = bear.points[pointIndex.head].pos;
+      tempV1.set(-0.105, 0.075, 0.345).applyQuaternion(bear.quat).add(head);
+      bear.eyeL.position.copy(tempV1);
+      tempV1.set(0.105, 0.075, 0.345).applyQuaternion(bear.quat).add(head);
+      bear.eyeR.position.copy(tempV1);
+      tempV1.set(0, -0.12, 0.455).applyQuaternion(bear.quat).add(head);
+      bear.nose.position.copy(tempV1);
+
+      const height = Math.max(0, bear.root.y - FLOOR_Y);
+      const shadowScale = 1 + height * 0.17;
+      bear.shadow.position.set(bear.root.x, 0.008, bear.root.z);
+      bear.shadow.scale.set(shadowScale, shadowScale, 1);
+      bear.shadow.material.opacity = 0.32 / (1 + height * 0.45);
+    }
+
+    // -------------------------------------------------------------------------
+    // Pointer interaction: grab a mass point, pull, press, or throw
+    // -------------------------------------------------------------------------
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const dragPlane = new THREE.Plane();
+    let activeGrab = null;
+    let orbitDrag = null;
+
+    function setPointer(event) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+    }
+
+    function nearestPoint(bear, worldPoint) {
+      let best = 0;
+      let bestDistance = Infinity;
+      bear.points.forEach((point, index) => {
+        const distance = point.pos.distanceToSquared(worldPoint);
+        if (distance < bestDistance) { bestDistance = distance; best = index; }
+      });
+      return best;
+    }
+
+    canvas.addEventListener('pointerdown', event => {
+      setPointer(event);
+      const hits = raycaster.intersectObjects(bears.map(bear => bear.mesh), false);
+      if (hits.length) {
+        const bear = hits[0].object.userData.bear;
+        const index = nearestPoint(bear, hits[0].point);
+        const point = bear.points[index];
+        activeGrab = {
+          bear, index, target: hits[0].point.clone(), anchor: point.pos.clone(),
+          startPoint: point.pos.clone(), lastTarget: hits[0].point.clone(),
+          lastTime: performance.now(), velocity: new THREE.Vector3(), down: false
+        };
+        bear.grab = activeGrab;
+        canvas.style.cursor = 'grabbing';
+        canvas.setPointerCapture(event.pointerId);
+        event.preventDefault();
+        return;
+      }
+      orbitDrag = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+      canvas.setPointerCapture(event.pointerId);
+    });
+
+    window.addEventListener('pointermove', event => {
+      if (activeGrab) {
+        setPointer(event);
+        camera.getWorldDirection(tempV1);
+        dragPlane.setFromNormalAndCoplanarPoint(tempV1, activeGrab.anchor);
+        if (raycaster.ray.intersectPlane(dragPlane, tempV2)) {
+          activeGrab.target.copy(tempV2);
+          activeGrab.target.x = THREE.MathUtils.clamp(activeGrab.target.x, -4.2, 4.2);
+          activeGrab.target.y = THREE.MathUtils.clamp(activeGrab.target.y, 0.16, 4.8);
+          activeGrab.target.z = THREE.MathUtils.clamp(activeGrab.target.z, -3.0, 3.0);
+          const now = performance.now();
+          const elapsed = Math.max(0.008, (now - activeGrab.lastTime) / 1000);
+          tempV3.copy(activeGrab.target).sub(activeGrab.lastTarget).multiplyScalar(1 / elapsed);
+          activeGrab.velocity.lerp(tempV3, 0.42);
+          activeGrab.lastTarget.copy(activeGrab.target);
+          activeGrab.lastTime = now;
+          if (activeGrab.target.y < activeGrab.startPoint.y - 0.18) activeGrab.down = true;
+        }
+        event.preventDefault();
+      } else if (orbitDrag) {
+        const dx = event.clientX - orbitDrag.x;
+        const dy = event.clientY - orbitDrag.y;
+        orbitTheta -= dx * 0.005;
+        orbitPhi = THREE.MathUtils.clamp(orbitPhi + dy * 0.004, 0.55, 1.48);
+        orbitDrag.x = event.clientX;
+        orbitDrag.y = event.clientY;
+        updateCamera();
+      } else {
+        setPointer(event);
+        const hits = raycaster.intersectObjects(bears.map(bear => bear.mesh), false);
+        canvas.style.cursor = hits.length ? 'grab' : 'grab';
+      }
+    });
+
+    window.addEventListener('pointerup', event => {
+      if (activeGrab) {
+        const grab = activeGrab;
+        const bear = grab.bear;
+        const speed = grab.velocity.length();
+        if (speed > 3.2) {
+          const throwVelocity = grab.velocity.clone().clampLength(0, 8);
+          bear.rootVel.copy(throwVelocity);
+          for (const point of bear.points) point.vel.addScaledVector(throwVelocity, 0.62);
+          bear.angular.set((Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4);
+          showToast('A little airborne.');
+        } else if (grab.down) {
+          bear.rootVel.y = 4.1;
+          for (const point of bear.points) point.vel.y += 1.15;
+          bear.squash = 1;
+          showToast('Boing.');
+        } else if (grab.velocity.y > 1.2) {
+          bear.rootVel.y += grab.velocity.y * 0.35;
+        }
+        bear.grab = null;
+        activeGrab = null;
+        canvas.style.cursor = 'grab';
+      }
+      orbitDrag = null;
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    });
+
+    canvas.addEventListener('wheel', event => {
+      orbitRadius = THREE.MathUtils.clamp(orbitRadius + event.deltaY * 0.005, 5.2, 13);
+      updateCamera();
+      event.preventDefault();
+    }, { passive: false });
+
+    // -------------------------------------------------------------------------
+    // Initial arrangement and animation loop
+    // -------------------------------------------------------------------------
+    const initialPositions = [
+      new THREE.Vector3(-2.05, FLOOR_Y, 0.30),
+      new THREE.Vector3(-1.00, FLOOR_Y, -0.20),
+      new THREE.Vector3(0.05, FLOOR_Y, 0.28),
+      new THREE.Vector3(0.85, FLOOR_Y, -0.15),
+      new THREE.Vector3(1.95, FLOOR_Y, -0.65)
+    ];
+    initialPositions.forEach((position, i) => createBear(i, position));
+
+    let lastTime = performance.now();
+    let accumulator = 0;
+    let frame = 0;
+    let lastReadout = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const delta = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      accumulator += delta;
+      let steps = 0;
+      while (accumulator >= FIXED_DT && steps < 4) {
+        for (const bear of bears) integrateBear(bear, FIXED_DT);
+        resolveBearCollisions();
+        accumulator -= FIXED_DT;
+        steps++;
+      }
+      if (steps === 4) accumulator = 0;
+      frame++;
+      const meshInterval = bears.length > 6 ? 3 : 2;
+      if (frame % meshInterval === 0) {
+        for (const bear of bears) updateBearMesh(bear);
+      }
+      if (now - lastReadout > 120) {
+        let maximumStretch = 1;
+        for (const bear of bears) {
+          for (const link of bear.links) {
+            const a = bear.points[link.a].pos, b = bear.points[link.b].pos;
+            maximumStretch = Math.max(maximumStretch, a.distanceTo(b) / link.rest);
+          }
+        }
+        stretchElement.textContent = `${Math.round(Math.max(0, (maximumStretch - 1) * 100))}%`;
+        lastReadout = now;
+      }
+      renderer.render(scene, camera);
+    }
+
+    // Draw the first implicit surfaces before the loading veil lifts.
+    for (const bear of bears) updateBearMesh(bear);
+    renderer.render(scene, camera);
+    requestAnimationFrame(() => document.getElementById('loading').classList.add('hidden'));
+    requestAnimationFrame(animate);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    });
+  </script>
+</body>
+</html>

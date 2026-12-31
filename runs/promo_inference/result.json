@@ -1,0 +1,44 @@
+{
+ "case": "promo_inference",
+ "kind": "visual",
+ "label": "nemo_high",
+ "model": "nemochonk-compact",
+ "thinking": "high",
+ "wall_s": 539.6,
+ "timed_out": false,
+ "exit_code": 0,
+ "assistant_turns": 7,
+ "usage": {
+  "input": 3461,
+  "output": 22482,
+  "total": 121257
+ },
+ "tool_calls": 6,
+ "tool_errors": 0,
+ "stop_reasons": [
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "stop"
+ ],
+ "final_text": "Created `index.html` — a self-contained, animated **NEXA inference brand film** featuring:\n\n- Slick dark visuals with electric lime and cyan accents\n- Live animated neural-network core\n- Four cinematic chapters with kinetic typography\n- Play/pause, restart, chapter navigation, and seek controls\n- Responsive desktop and mobile layouts\n\nVerified with Playwright: **no runtime errors**. Screenshot captured successfully.",
+ "index_exists": true,
+ "index_bytes": 41387,
+ "render": {
+  "rendered": true,
+  "errors": [],
+  "logs": [],
+  "png_bytes": 275778,
+  "info": {
+   "title": "NEXA — Inference in Motion",
+   "canvas": 1,
+   "scripts": 1,
+   "bodyText": "NEXA\nINFERENCE SYSTEMS\nLIVE ENGINE\n/\nALL SYSTEMS NOMINAL\nNEXA ENGINE / 01\nInference,\nin motion.\n\nReal-time intelligence for ambitious teams. One engine. Every answer. Zero bottlenecks.\n\nStart building\nWatch the film\nNEXA CORE / LIVE\nSTREAMING\nN\nPROMPT / READY\n38 MS / FIRST TOKEN\nCONTEXT / 128K\nRESPONSE / COMPLETE\nidea\n→\nintelligence\n→\nanswer\nFIRST TOKEN\n38 ms\nUPTIME\n99.99 %\nSCALE\n10×\nNEXA ENGINE / 02\nPrompt in.\nAnswer out.\n\nA single, lightning-fast path from idea to intelligence. No queues. No f",
+   "webgl": true,
+   "webgpu": true
+  }
+ }
+}

@@ -1,0 +1,181 @@
+[
+  {
+    "case": "3d_voxel_ship",
+    "category": "3D scenes",
+    "category_slug": "3d_scene",
+    "title": "Interactive voxel ship in a bottle with ocean, dolphins, lighthouse, and physics",
+    "author": "vib3coded",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/vib3coded-2110136719827747181",
+    "openchamber_slug": "vib3coded-2110136719827747181",
+    "likes": 1586,
+    "tags": [
+      "Physics",
+      "WebGL"
+    ],
+    "prompt_file": "prompts/3d_voxel_ship.md",
+    "run_dir": "runs/3d_voxel_ship",
+    "html": "runs/3d_voxel_ship/index.html",
+    "screenshot": "runs/3d_voxel_ship/screenshot.png",
+    "result_file": "runs/3d_voxel_ship/result.json"
+  },
+  {
+    "case": "3d_cloud_castle",
+    "category": "3D scenes",
+    "category_slug": "3d_scene",
+    "title": "Real-time Three.js castle floating above the clouds",
+    "author": "sakatayasha",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/sakatayasha-2113581118339662139",
+    "openchamber_slug": "sakatayasha-2113581118339662139",
+    "likes": 667,
+    "tags": [
+      "Three.js"
+    ],
+    "prompt_file": "prompts/3d_cloud_castle.md",
+    "run_dir": "runs/3d_cloud_castle",
+    "html": "runs/3d_cloud_castle/index.html",
+    "screenshot": "runs/3d_cloud_castle/screenshot.png",
+    "result_file": "runs/3d_cloud_castle/result.json"
+  },
+  {
+    "case": "game_minecraft",
+    "category": "Games",
+    "category_slug": "game",
+    "title": "Playable Minecraft-style browser game with advanced shaders",
+    "author": "noahwachnik",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/noahwachnik-2102470200415166699",
+    "openchamber_slug": "noahwachnik-2102470200415166699",
+    "likes": 5272,
+    "tags": [
+      "GLSL"
+    ],
+    "prompt_file": "prompts/game_minecraft.md",
+    "run_dir": "runs/game_minecraft",
+    "html": "runs/game_minecraft/index.html",
+    "screenshot": "runs/game_minecraft/screenshot.png",
+    "result_file": "runs/game_minecraft/result.json"
+  },
+  {
+    "case": "game_corner_court",
+    "category": "Games",
+    "category_slug": "game",
+    "title": "Tiny pixel-art basketball diorama with live gameplay",
+    "author": "vib3coded",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/vib3coded-2112989996366102944",
+    "openchamber_slug": "vib3coded-2112989996366102944",
+    "likes": 512,
+    "tags": [
+      "Three.js"
+    ],
+    "prompt_file": "prompts/game_corner_court.md",
+    "run_dir": "runs/game_corner_court",
+    "html": "runs/game_corner_court/index.html",
+    "screenshot": "runs/game_corner_court/screenshot.png",
+    "result_file": "runs/game_corner_court/result.json"
+  },
+  {
+    "case": "mg_showreel",
+    "category": "Motion graphics",
+    "category_slug": "motion_graphics",
+    "title": "15-second motion graphics showreel for a motion designer résumé",
+    "author": "stephanlivera",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/stephanlivera-2103315922098470926",
+    "openchamber_slug": "stephanlivera-2103315922098470926",
+    "likes": 17253,
+    "tags": [],
+    "prompt_file": "prompts/mg_showreel.md",
+    "run_dir": "runs/mg_showreel",
+    "html": "runs/mg_showreel/index.html",
+    "screenshot": "runs/mg_showreel/screenshot.png",
+    "result_file": "runs/mg_showreel/result.json"
+  },
+  {
+    "case": "mg_trojan_vase",
+    "category": "Motion graphics",
+    "category_slug": "motion_graphics",
+    "title": "20-second HTML Trojan Horse animation around a Greek vase",
+    "author": "arena",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/arena-2102854430454669767",
+    "openchamber_slug": "arena-2102854430454669767",
+    "likes": 1582,
+    "tags": [
+      "SVG"
+    ],
+    "prompt_file": "prompts/mg_trojan_vase.md",
+    "run_dir": "runs/mg_trojan_vase",
+    "html": "runs/mg_trojan_vase/index.html",
+    "screenshot": "runs/mg_trojan_vase/screenshot.png",
+    "result_file": "runs/mg_trojan_vase/result.json"
+  },
+  {
+    "case": "app_gummy_bears",
+    "category": "Apps & UI",
+    "category_slug": "app_or_ui_demo",
+    "title": "Interactive translucent gummy-bear physics demo",
+    "author": "semichenkko",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/semichenkko-2110131790136401989",
+    "openchamber_slug": "semichenkko-2110131790136401989",
+    "likes": 3984,
+    "tags": [
+      "Three.js",
+      "Physics"
+    ],
+    "prompt_file": "prompts/app_gummy_bears.md",
+    "run_dir": "runs/app_gummy_bears",
+    "html": "runs/app_gummy_bears/index.html",
+    "screenshot": "runs/app_gummy_bears/screenshot.png",
+    "result_file": "runs/app_gummy_bears/result.json"
+  },
+  {
+    "case": "app_jelly_koi",
+    "category": "Apps & UI",
+    "category_slug": "app_or_ui_demo",
+    "title": "Interactive 3D jelly koi pond with draggable wobbling deformation",
+    "author": "vib3coded",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/vib3coded-2108256366879981677",
+    "openchamber_slug": "vib3coded-2108256366879981677",
+    "likes": 1233,
+    "tags": [
+      "Three.js"
+    ],
+    "prompt_file": "prompts/app_jelly_koi.md",
+    "run_dir": "runs/app_jelly_koi",
+    "html": "runs/app_jelly_koi/index.html",
+    "screenshot": "runs/app_jelly_koi/screenshot.png",
+    "result_file": "runs/app_jelly_koi/result.json"
+  },
+  {
+    "case": "promo_inference",
+    "category": "Product promos",
+    "category_slug": "product_promo",
+    "title": "Modern slick startup launch video for an inference product",
+    "author": "deedydas",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/deedydas-2102787937482252537",
+    "openchamber_slug": "deedydas-2102787937482252537",
+    "likes": 3269,
+    "tags": [],
+    "prompt_file": "prompts/promo_inference.md",
+    "run_dir": "runs/promo_inference",
+    "html": "runs/promo_inference/index.html",
+    "screenshot": "runs/promo_inference/screenshot.png",
+    "result_file": "runs/promo_inference/result.json"
+  },
+  {
+    "case": "promo_square_loop",
+    "category": "Product promos",
+    "category_slug": "product_promo",
+    "title": "22-second square motion design loop with product promo UI transitions",
+    "author": "twoclipping",
+    "source_url": "https://data.openchamber.dev/opus-5-5-videos/v/twoclipping-2104674464868762046",
+    "openchamber_slug": "twoclipping-2104674464868762046",
+    "likes": 714,
+    "tags": [
+      "Web Audio",
+      "Canvas"
+    ],
+    "prompt_file": "prompts/promo_square_loop.md",
+    "run_dir": "runs/promo_square_loop",
+    "html": "runs/promo_square_loop/index.html",
+    "screenshot": "runs/promo_square_loop/screenshot.png",
+    "result_file": "runs/promo_square_loop/result.json"
+  }
+]

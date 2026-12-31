@@ -1,0 +1,49 @@
+{
+ "case": "game_corner_court",
+ "kind": "visual",
+ "label": "nemo_high",
+ "model": "nemochonk-compact",
+ "thinking": "high",
+ "wall_s": 561.5,
+ "timed_out": false,
+ "exit_code": 0,
+ "assistant_turns": 7,
+ "usage": {
+  "input": 4007,
+  "output": 22686,
+  "total": 150460
+ },
+ "tool_calls": 6,
+ "tool_errors": 0,
+ "stop_reasons": [
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "stop"
+ ],
+ "final_text": "Created `index.html` with:\n\n- A real-time three.js r160 isometric pixel-art diorama\n- Floating city block, detailed half court, hoop, players, buildings, street props, and lighting\n- Drag-to-orbit and scroll-to-zoom controls\n- Playable shot interaction with scoring feedback\n- Responsive English UI\n\nVerified with the provided Playwright check: WebGL rendered successfully and `errors` was empty. Only benign GPU readback performance warnings were reported.",
+ "index_exists": true,
+ "index_bytes": 34266,
+ "render": {
+  "rendered": true,
+  "errors": [],
+  "logs": [
+   "warning: [.WebGL-0x634c0060b800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x634c0060b800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x634c0060b800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x634c0060b800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "png_bytes": 353745,
+  "info": {
+   "title": "Corner Court — Street Basketball",
+   "canvas": 1,
+   "scripts": 2,
+   "bodyText": "CC\nCORNER COURT\n\nSTREET BASKETBALL / BLOCK 07\n\nLIVE SESSION\nDUSK\nTONIGHT'S MATCHUP\nHOME\n24\n:\n21\nAWAY\n1ST HALF\n06:32\nCOURT CONDITIONS\nDRY • 24°C\nWIND 4 MPH\n●\nSHOOT THE BALL\nSPACE\nREADY AT THE LINE\nDRAG TO ORBIT • SCROLL TO ZOOM\n+2 POINTS   NICE SHOT\nBUILDING THE BLOCK…",
+   "webgl": true,
+   "webgpu": true
+  }
+ }
+}

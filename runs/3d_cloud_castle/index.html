@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#172b3a" />
+  <title>Aetheria — The Cloud Castle</title>
+  <style>
+    :root {
+      --ink: #f4f0e7;
+      --muted: rgba(244, 240, 231, 0.62);
+      --line: rgba(244, 240, 231, 0.22);
+      --gold: #e8c98f;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #172b3a; }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #scene { position: fixed; inset: 0; }
+    .vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 42%, rgba(9, 20, 29, 0.28) 100%); }
+    .grain { position: fixed; inset: 0; pointer-events: none; opacity: 0.055; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E"); }
+    .ui { position: fixed; inset: 0; pointer-events: none; }
+    .brand { position: absolute; top: 34px; left: 38px; letter-spacing: 0.02em; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; color: var(--gold); font-size: 10px; font-weight: 650; letter-spacing: 0.24em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--gold); }
+    h1 { margin: 10px 0 4px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 4vw, 48px); font-weight: 400; letter-spacing: 0.08em; line-height: 1; }
+    .subtitle { color: var(--muted); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; }
+    .status { position: absolute; top: 36px; right: 38px; display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #c9e5c1; box-shadow: 0 0 12px rgba(201, 229, 193, 0.8); }
+    .status::after { content: ""; width: 1px; height: 28px; background: var(--line); position: absolute; right: -16px; top: 38px; }
+    .controls { position: absolute; right: 38px; bottom: 34px; display: flex; gap: 10px; pointer-events: auto; }
+    button { border: 1px solid var(--line); border-radius: 999px; background: rgba(18, 35, 45, 0.28); color: var(--ink); padding: 10px 15px; font: inherit; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; backdrop-filter: blur(10px); transition: background 180ms ease, border-color 180ms ease, transform 180ms ease; }
+    button:hover { background: rgba(232, 201, 143, 0.14); border-color: rgba(232, 201, 143, 0.6); }
+    button:active { transform: scale(0.97); }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    .hint { position: absolute; left: 50%; bottom: 35px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 10px; letter-spacing: 0.1em; white-space: nowrap; }
+    .mouse-icon { width: 13px; height: 19px; border: 1px solid var(--muted); border-radius: 8px; position: relative; }
+    .mouse-icon::after { content: ""; position: absolute; width: 1px; height: 5px; background: var(--gold); left: 5px; top: 3px; }
+    .coordinates { position: absolute; left: 38px; bottom: 35px; color: var(--muted); font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; }
+    .coordinates strong { display: block; color: var(--ink); font-weight: 500; font-size: 11px; margin-bottom: 4px; letter-spacing: 0.12em; }
+    #loader { position: fixed; inset: 0; display: grid; place-items: center; background: #172b3a; z-index: 10; transition: opacity 700ms ease, visibility 700ms ease; }
+    #loader.hidden { opacity: 0; visibility: hidden; }
+    .loader-content { text-align: center; }
+    .loader-ring { width: 34px; height: 34px; margin: 0 auto 18px; border: 1px solid rgba(232,201,143,.25); border-top-color: var(--gold); border-radius: 50%; animation: spin 1.4s linear infinite; }
+    .loader-text { color: var(--gold); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; }
+    #error { position: fixed; inset: 0; display: none; place-items: center; padding: 30px; background: #172b3a; z-index: 20; color: var(--ink); text-align: center; font-size: 14px; line-height: 1.6; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 700px) {
+      .brand { top: 24px; left: 22px; }
+      .status { top: 26px; right: 22px; }
+      .status::after, .coordinates { display: none; }
+      .controls { right: 22px; bottom: 24px; }
+      .hint { left: 22px; bottom: 27px; transform: none; font-size: 9px; }
+      .hint span:last-child { display: none; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+  <div class="ui">
+    <header class="brand">
+      <div class="eyebrow">Celestial realm · 01</div>
+      <h1>AETHERIA</h1>
+      <div class="subtitle">The cloud castle</div>
+    </header>
+    <div class="status"><span class="status-dot"></span> Live atmosphere</div>
+    <div class="coordinates"><strong>12,480 m above the world</strong>Windward citadel</div>
+    <div class="hint"><span class="mouse-icon"></span><span>Drag to orbit · Scroll to explore</span></div>
+    <div class="controls">
+      <button id="orbit-button" type="button" aria-pressed="true">Auto orbit</button>
+      <button id="reset-button" type="button">Reset view</button>
+    </div>
+  </div>
+  <div id="loader"><div class="loader-content"><div class="loader-ring"></div><div class="loader-text">Summoning the sky fortress</div></div></div>
+  <div id="error">This scene needs WebGL and an internet connection to load Three.js.<br />Please try a modern browser.</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    const container = document.getElementById('scene');
+    const loader = document.getElementById('loader');
+    const errorPanel = document.getElementById('error');
+
+    // A deterministic random stream keeps the procedural fortress consistent.
+    let seed = 74219;
+    function random() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+    function range(min, max) { return min + random() * (max - min); }
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0xb7c9d2, 58, 155);
+
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 300);
+    const homePosition = new THREE.Vector3(25, 17, 31);
+    const homeTarget = new THREE.Vector3(0, 1.8, 0);
+    camera.position.copy(homePosition);
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    } catch (error) {
+      loader.classList.add('hidden');
+      errorPanel.style.display = 'grid';
+      throw error;
+    }
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.setAttribute('aria-label', 'Interactive 3D cloud castle');
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(homeTarget);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.minDistance = 18;
+    controls.maxDistance = 68;
+    controls.minPolarAngle = 0.2;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.32;
+    controls.enablePan = false;
+    controls.update();
+
+    // Sky dome: a warm horizon, cool zenith, and a soft sun in the shader.
+    const sunDirection = new THREE.Vector3(-0.55, 0.28, -0.79).normalize();
+    const skyMaterial = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: { sunDirection: { value: sunDirection } },
+      vertexShader: `
+        varying vec3 vWorldPosition;
+        void main() {
+          vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = worldPosition.xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vWorldPosition;
+        uniform vec3 sunDirection;
+        void main() {
+          vec3 dir = normalize(vWorldPosition);
+          float h = dir.y;
+          vec3 zenith = vec3(0.055, 0.18, 0.36);
+          vec3 middle = vec3(0.16, 0.36, 0.56);
+          vec3 horizon = vec3(0.95, 0.68, 0.46);
+          vec3 below = vec3(0.34, 0.50, 0.62);
+          vec3 color = mix(horizon, middle, smoothstep(-0.18, -0.02, h));
+          color = mix(color, zenith, smoothstep(0.02, 0.65, h));
+          color = mix(below, color, smoothstep(-0.5, -0.05, h));
+          float sunAmount = max(dot(dir, sunDirection), 0.0);
+          float glow = pow(sunAmount, 180.0) * 0.48 + pow(sunAmount, 18.0) * 0.12;
+          float disk = smoothstep(0.9991, 0.9997, sunAmount);
+          color += vec3(1.0, 0.72, 0.38) * glow;
+          color = mix(color, vec3(1.0, 0.88, 0.62), disk);
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `
+    });
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(180, 48, 24), skyMaterial);
+    sky.frustumCulled = false;
+    scene.add(sky);
+
+    const hemisphere = new THREE.HemisphereLight(0xe4eff4, 0x675d67, 2.0);
+    scene.add(hemisphere);
+    const sun = new THREE.DirectionalLight(0xffdfb5, 3.1);
+    sun.position.set(-18, 28, 17);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -22;
+    sun.shadow.camera.right = 22;
+    sun.shadow.camera.top = 22;
+    sun.shadow.camera.bottom = -22;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 80;
+    sun.shadow.bias = -0.00035;
+    sun.shadow.normalBias = 0.035;
+    scene.add(sun);
+    const rim = new THREE.DirectionalLight(0x9bb9d5, 1.25);
+    rim.position.set(18, 10, -20);
+    scene.add(rim);
+
+    // Procedural brick and rock textures.
+    function makeStoneTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#aaa494';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 6500; i++) {
+        const value = Math.floor(range(105, 205));
+        ctx.fillStyle = `rgba(${value},${value - 5},${value - 12},${range(0.025, 0.12)})`;
+        ctx.fillRect(range(0, 256), range(0, 256), range(1, 4), range(1, 3));
+      }
+      // Brick courses with staggered vertical joints.
+      ctx.strokeStyle = 'rgba(70,68,63,.22)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y <= 256; y += 32) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+        const offset = (y / 32) % 2 ? 32 : 0;
+        for (let x = offset; x < 256; x += 64) {
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 32); ctx.stroke();
+        }
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(1.7, 1.7);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return texture;
+    }
+    const stoneTexture = makeStoneTexture();
+    const stone = new THREE.MeshStandardMaterial({ map: stoneTexture, color: 0xd0c8b4, roughness: 0.93, metalness: 0.02 });
+    const stoneDark = new THREE.MeshStandardMaterial({ color: 0x777b76, roughness: 0.95, flatShading: true });
+    const stoneTrim = new THREE.MeshStandardMaterial({ color: 0xb6ad98, roughness: 0.9 });
+    const roofMaterial = new THREE.MeshStandardMaterial({ color: 0x285566, roughness: 0.72, metalness: 0.08, flatShading: true });
+    const roofLight = new THREE.MeshStandardMaterial({ color: 0x376d78, roughness: 0.68, flatShading: true });
+    const grassMaterial = new THREE.MeshStandardMaterial({ color: 0x71816a, roughness: 1, flatShading: true });
+    const grassTopMaterial = new THREE.MeshStandardMaterial({ color: 0x899477, roughness: 1 });
+    const woodMaterial = new THREE.MeshStandardMaterial({ color: 0x5b4030, roughness: 0.9 });
+    const ropeMaterial = new THREE.MeshStandardMaterial({ color: 0xa58a60, roughness: 1 });
+    const goldMaterial = new THREE.MeshStandardMaterial({ color: 0xd7b66f, roughness: 0.45, metalness: 0.45 });
+    const windowMaterial = new THREE.MeshStandardMaterial({ color: 0xffc76c, emissive: 0xffa43c, emissiveIntensity: 2.2, roughness: 0.5 });
+    const darkWindowMaterial = new THREE.MeshStandardMaterial({ color: 0x202b31, roughness: 0.9 });
+
+    function mesh(geometry, material, x = 0, y = 0, z = 0, parent = scene) {
+      const object = new THREE.Mesh(geometry, material);
+      object.position.set(x, y, z);
+      object.castShadow = true;
+      object.receiveShadow = true;
+      parent.add(object);
+      return object;
+    }
+    function box(width, height, depth, material, x, y, z, parent = scene) {
+      return mesh(new THREE.BoxGeometry(width, height, depth), material, x, y, z, parent);
+    }
+    function cylinder(radiusTop, radiusBottom, height, segments, material, x, y, z, parent = scene) {
+      return mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), material, x, y, z, parent);
+    }
+
+    // Floating island: layered, irregular rings form a jagged rock keel.
+    const island = new THREE.Group();
+    scene.add(island);
+    const rockGeometry = new THREE.BufferGeometry();
+    const rings = [
+      { y: -0.35, r: 8.15 }, { y: -1.8, r: 7.55 }, { y: -3.6, r: 6.25 },
+      { y: -5.5, r: 4.7 }, { y: -7.3, r: 2.75 }, { y: -9.1, r: 1.15 }, { y: -11.2, r: 0.08 }
+    ];
+    const segments = 48;
+    const positions = [];
+    const colors = [];
+    const indices = [];
+    const rockColor = new THREE.Color();
+    for (let r = 0; r < rings.length; r++) {
+      for (let i = 0; i < segments; i++) {
+        const angle = i / segments * Math.PI * 2;
+        const jitter = range(0.82, 1.16);
+        const radius = rings[r].r * jitter;
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const y = rings[r].y + range(-0.32, 0.32) * (r === 0 ? 0.25 : 1);
+        positions.push(x, y, z);
+        const shade = range(0.62, 1.08) * (1 - r * 0.035);
+        rockColor.setHSL(0.075, 0.12, 0.31 * shade);
+        colors.push(rockColor.r, rockColor.g, rockColor.b);
+      }
+    }
+    for (let r = 0; r < rings.length - 1; r++) {
+      for (let i = 0; i < segments; i++) {
+        const next = (i + 1) % segments;
+        const a = r * segments + i;
+        const b = r * segments + next;
+        const c = (r + 1) * segments + i;
+        const d = (r + 1) * segments + next;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+    rockGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    rockGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    rockGeometry.setIndex(indices);
+    rockGeometry.computeVertexNormals();
+    const rockMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true, emissive: 0x15120f, emissiveIntensity: 0.12 });
+    const rockShardMaterial = new THREE.MeshStandardMaterial({ color: 0x746a5c, roughness: 1, flatShading: true, emissive: 0x171410, emissiveIntensity: 0.18 });
+    mesh(rockGeometry, rockMaterial, 0, 0, 0, island);
+    cylinder(8.15, 8.35, 0.85, 48, grassMaterial, 0, 0, 0, island);
+    const top = mesh(new THREE.CircleGeometry(8.12, 48), grassTopMaterial, 0, 0.44, 0, island);
+    top.rotation.x = -Math.PI / 2;
+
+    // Extra hanging stone shards make the underside feel geological.
+    for (let i = 0; i < 15; i++) {
+      const angle = range(0, Math.PI * 2);
+      const radius = range(1.2, 6.2);
+      const shard = mesh(new THREE.ConeGeometry(range(0.35, 1.05), range(1.4, 3.8), 5), rockShardMaterial, Math.cos(angle) * radius, range(-6.5, -2.5), Math.sin(angle) * radius, island);
+      shard.rotation.z = Math.PI;
+      shard.rotation.y = range(0, Math.PI);
+      shard.scale.z = range(0.65, 1.25);
+    }
+
+    // Small grass patches and scattered stones on the island surface.
+    for (let i = 0; i < 34; i++) {
+      const angle = range(0, Math.PI * 2);
+      const radius = range(3.8, 7.6);
+      const patch = mesh(new THREE.CircleGeometry(range(0.18, 0.65), 7), i % 3 ? grassMaterial : stoneDark, Math.cos(angle) * radius, 0.46, Math.sin(angle) * radius, island);
+      patch.rotation.x = -Math.PI / 2;
+      patch.scale.y = range(0.6, 1.4);
+      patch.castShadow = false;
+    }
+
+    const castle = new THREE.Group();
+    scene.add(castle);
+    const baseY = 0.72;
+
+    // Courtyard and a pale stone path lead from the gate to the keep.
+    box(8.6, 0.22, 7.3, stoneDark, 0, baseY + 0.1, 0, castle);
+    for (let z = -2.5; z <= 4.5; z += 0.62) {
+      box(1.25, 0.12, 0.52, stoneTrim, 0, baseY + 0.25, z, castle);
+    }
+
+    function crenellations(width, depth, y, x, z, parent = castle) {
+      const countX = Math.max(2, Math.floor(width / 0.65));
+      const countZ = Math.max(2, Math.floor(depth / 0.65));
+      for (let i = 0; i < countX; i++) {
+        const px = x - width / 2 + (i + 0.5) * width / countX;
+        box(0.34, 0.58, 0.38, stoneTrim, px, y, z - depth / 2 + 0.18, parent);
+        box(0.34, 0.58, 0.38, stoneTrim, px, y, z + depth / 2 - 0.18, parent);
+      }
+      for (let i = 1; i < countZ - 1; i++) {
+        const pz = z - depth / 2 + i * depth / countZ;
+        box(0.38, 0.58, 0.34, stoneTrim, x - width / 2 + 0.18, y, pz, parent);
+        box(0.38, 0.58, 0.34, stoneTrim, x + width / 2 - 0.18, y, pz, parent);
+      }
+    }
+
+    function archGeometry(width, height) {
+      const shape = new THREE.Shape();
+      const radius = width / 2;
+      const spring = height - radius;
+      shape.moveTo(-radius, 0);
+      shape.lineTo(radius, 0);
+      shape.lineTo(radius, spring);
+      shape.absarc(0, spring, radius, 0, Math.PI, false);
+      shape.lineTo(-radius, 0);
+      return new THREE.ShapeGeometry(shape, 16);
+    }
+    function addArch(width, height, material, x, y, z, rotationY = 0, parent = castle) {
+      const arch = mesh(archGeometry(width, height), material, x, y, z, parent);
+      arch.rotation.y = rotationY;
+      arch.castShadow = false;
+      return arch;
+    }
+    function addWindow(x, y, z, width = 0.48, height = 1.05, rotationY = 0, parent = castle, lit = true) {
+      addArch(width + 0.16, height + 0.13, stoneTrim, x, y - 0.06, z, rotationY, parent);
+      const offset = new THREE.Vector3(0, 0, 0.025).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotationY);
+      addArch(width, height, lit ? windowMaterial : darkWindowMaterial, x + offset.x, y, z + offset.z, rotationY, parent);
+      box(0.035, height * 0.82, 0.025, stoneDark, x + offset.x, y + height * 0.38, z + offset.z + 0.015, parent).rotation.y = rotationY;
+    }
+
+    // Central keep with a steep hipped roof and warm windows.
+    const keepX = 0, keepZ = -1.25;
+    const keepWidth = 4.8, keepDepth = 4.1, keepHeight = 6.3;
+    box(keepWidth, keepHeight, keepDepth, stone, keepX, baseY + keepHeight / 2, keepZ, castle);
+    box(keepWidth + 0.35, 0.32, keepDepth + 0.35, stoneTrim, keepX, baseY + keepHeight - 0.1, keepZ, castle);
+    crenellations(keepWidth, keepDepth, baseY + keepHeight + 0.25, keepX, keepZ);
+    const keepRoof = mesh(new THREE.ConeGeometry(3.65, 3.5, 4), roofMaterial, keepX, baseY + keepHeight + 1.75, keepZ, castle);
+    keepRoof.rotation.y = Math.PI / 4;
+    keepRoof.scale.z = 0.82;
+    cylinder(0.045, 0.045, 1.1, 8, goldMaterial, keepX, baseY + keepHeight + 3.85, keepZ, castle);
+    mesh(new THREE.SphereGeometry(0.11, 12, 8), goldMaterial, keepX, baseY + keepHeight + 4.35, keepZ, castle);
+    for (const x of [-1.35, 1.35]) {
+      addWindow(x, baseY + 2.0, keepZ + keepDepth / 2 + 0.015, 0.5, 1.15);
+      addWindow(x, baseY + 4.25, keepZ + keepDepth / 2 + 0.015, 0.48, 1.05);
+    }
+    addArch(1.15, 1.9, darkWindowMaterial, 0, baseY + 0.25, keepZ + keepDepth / 2 + 0.02);
+    // Corner buttresses.
+    for (const x of [-2.35, 2.35]) {
+      box(0.42, keepHeight * 0.82, 0.55, stoneTrim, x, baseY + keepHeight * 0.41, keepZ + keepDepth / 2 + 0.1, castle);
+    }
+
+    // Round towers, conical roofs, stone bands, and glowing arched windows.
+    const flags = [];
+    function tower(x, z, height, radius = 1.35) {
+      cylinder(radius, radius * 1.08, height, 20, stone, x, baseY + height / 2, z, castle);
+      cylinder(radius + 0.12, radius + 0.12, 0.28, 20, stoneTrim, x, baseY + height - 0.25, z, castle);
+      cylinder(radius + 0.18, radius + 0.18, 0.25, 20, stoneTrim, x, baseY + 0.35, z, castle);
+      const roofHeight = radius * 2.25;
+      const roof = mesh(new THREE.ConeGeometry(radius + 0.38, roofHeight, 20), roofMaterial, x, baseY + height + roofHeight / 2, z, castle);
+      cylinder(0.035, 0.035, 0.85, 8, goldMaterial, x, baseY + height + roofHeight + 0.35, z, castle);
+      mesh(new THREE.SphereGeometry(0.09, 10, 8), goldMaterial, x, baseY + height + roofHeight + 0.78, z, castle);
+      for (let i = 0; i < 3; i++) {
+        const angle = i === 0 ? 0 : (i === 1 ? Math.PI / 2 : -Math.PI / 2);
+        const wx = x + Math.sin(angle) * (radius + 0.025);
+        const wz = z + Math.cos(angle) * (radius + 0.025);
+        addWindow(wx, baseY + height * 0.56, wz, 0.43, 0.95, angle, castle, i !== 2);
+      }
+      // A small banner on the front-facing tower.
+      if (z > 0) {
+        const banner = box(0.55, 1.25, 0.035, new THREE.MeshStandardMaterial({ color: 0x813f3c, roughness: 0.85 }), x, baseY + height * 0.35, z + radius + 0.04, castle);
+        banner.castShadow = false;
+        box(0.12, 0.12, 0.04, goldMaterial, x, baseY + height * 0.35 + 0.2, z + radius + 0.07, castle).castShadow = false;
+      }
+      return { x, z, top: baseY + height + roofHeight + 0.8 };
+    }
+    const towerData = [
+      tower(-4.65, -3.65, 7.1, 1.35),
+      tower(4.65, -3.65, 7.1, 1.35),
+      tower(-5.05, 3.45, 5.9, 1.28),
+      tower(5.05, 3.45, 5.9, 1.28)
+    ];
+
+    function wallBetween(x1, z1, x2, z2, height = 3.15) {
+      const dx = x2 - x1, dz = z2 - z1;
+      const length = Math.hypot(dx, dz);
+      const angle = Math.atan2(dx, dz);
+      const wall = box(0.58, height, length, stone, (x1 + x2) / 2, baseY + height / 2, (z1 + z2) / 2, castle);
+      wall.rotation.y = angle;
+      const cap = box(0.72, 0.2, length + 0.1, stoneTrim, (x1 + x2) / 2, baseY + height - 0.08, (z1 + z2) / 2, castle);
+      cap.rotation.y = angle;
+      const count = Math.floor(length / 0.72);
+      for (let i = 0; i < count; i++) {
+        const t = (i + 0.5) / count;
+        const px = THREE.MathUtils.lerp(x1, x2, t);
+        const pz = THREE.MathUtils.lerp(z1, z2, t);
+        const tooth = box(0.42, 0.62, 0.34, stoneTrim, px, baseY + height + 0.18, pz, castle);
+        tooth.rotation.y = angle;
+      }
+    }
+    wallBetween(-4.65, -3.65, 4.65, -3.65);
+    wallBetween(-4.65, -3.65, -5.05, 3.45);
+    wallBetween(4.65, -3.65, 5.05, 3.45);
+    wallBetween(-5.05, 3.45, -1.45, 4.45, 3.0);
+    wallBetween(1.45, 4.45, 5.05, 3.45, 3.0);
+
+    // Gatehouse and a deep, arched entrance.
+    box(3.0, 4.2, 1.25, stone, 0, baseY + 2.1, 4.45, castle);
+    box(3.35, 0.28, 1.5, stoneTrim, 0, baseY + 4.05, 4.45, castle);
+    crenellations(3.0, 1.25, baseY + 4.35, 0, 4.45);
+    addArch(1.75, 2.65, stoneTrim, 0, baseY + 0.12, 5.09);
+    addArch(1.38, 2.4, darkWindowMaterial, 0, baseY + 0.12, 5.115);
+    for (let x = -0.48; x <= 0.48; x += 0.24) {
+      box(0.025, 1.45, 0.025, woodMaterial, x, baseY + 0.85, 5.14, castle).castShadow = false;
+    }
+    addWindow(-0.95, baseY + 2.5, 5.13, 0.38, 0.85);
+    addWindow(0.95, baseY + 2.5, 5.13, 0.38, 0.85);
+
+    // A few tiny courtyard details: barrels, shrubs, and a well.
+    for (const [x, z] of [[-2.8, 1.8], [3.1, 1.3], [-3.3, -2.1]]) {
+      cylinder(0.28, 0.32, 0.65, 12, woodMaterial, x, baseY + 0.55, z, castle);
+      cylinder(0.31, 0.31, 0.06, 12, goldMaterial, x, baseY + 0.9, z, castle);
+    }
+    for (let i = 0; i < 10; i++) {
+      const angle = range(0, Math.PI * 2);
+      const radius = range(5.7, 7.3);
+      const shrub = mesh(new THREE.IcosahedronGeometry(range(0.25, 0.55), 0), grassMaterial, Math.cos(angle) * radius, 0.72, Math.sin(angle) * radius, island);
+      shrub.scale.y = range(0.7, 1.25);
+    }
+
+    // Pine silhouettes at the island rim.
+    function pine(x, z, scale = 1) {
+      const group = new THREE.Group();
+      group.position.set(x, 0.48, z);
+      island.add(group);
+      cylinder(0.09 * scale, 0.13 * scale, 1.1 * scale, 7, woodMaterial, 0, 0.55 * scale, 0, group);
+      const pineMaterial = new THREE.MeshStandardMaterial({ color: 0x3f6251, roughness: 1, flatShading: true });
+      for (let i = 0; i < 3; i++) {
+        mesh(new THREE.ConeGeometry((0.8 - i * 0.15) * scale, 1.15 * scale, 8), pineMaterial, 0, (1.0 + i * 0.55) * scale, 0, group);
+      }
+    }
+    pine(-6.8, -1.8, 0.9);
+    pine(6.7, -1.5, 0.75);
+    pine(-6.5, 3.1, 0.65);
+
+    // Flags are animated vertex grids rather than static planes.
+    function makeFlag(x, y, z, color = 0x9e4c43, scale = 1) {
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+      castle.add(group);
+      cylinder(0.035 * scale, 0.035 * scale, 2.0 * scale, 8, goldMaterial, 0, 1.0 * scale, 0, group);
+      const geometry = new THREE.PlaneGeometry(1.55 * scale, 0.82 * scale, 14, 5);
+      geometry.translate(0.775 * scale, 0, 0);
+      const material = new THREE.MeshStandardMaterial({ color, roughness: 0.8, side: THREE.DoubleSide });
+      const flag = new THREE.Mesh(geometry, material);
+      flag.position.set(0.04 * scale, 1.55 * scale, 0);
+      flag.castShadow = true;
+      group.add(flag);
+      const original = Float32Array.from(geometry.attributes.position.array);
+      flags.push({ flag, original, scale, phase: range(0, Math.PI * 2) });
+      mesh(new THREE.SphereGeometry(0.07 * scale, 10, 8), goldMaterial, 0, 2.05 * scale, 0, group);
+    }
+    makeFlag(0, baseY + keepHeight + 4.35, keepZ, 0x9e4c43, 0.85);
+    makeFlag(towerData[0].x, towerData[0].top, towerData[0].z, 0x9e4c43, 0.72);
+    makeFlag(towerData[3].x, towerData[3].top, towerData[3].z, 0x9e4c43, 0.65);
+
+    // A rope-suspended drawbridge reaches out over the cloud sea.
+    const bridge = new THREE.Group();
+    scene.add(bridge);
+    for (let i = 0; i < 12; i++) {
+      const z = 5.5 + i * 0.58;
+      const y = 0.58 - i * 0.075;
+      const plank = box(2.0, 0.16, 0.48, woodMaterial, 0, y, z, bridge);
+      plank.rotation.x = -0.08;
+      plank.rotation.y = range(-0.025, 0.025);
+    }
+    for (const x of [-1.12, 1.12]) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(x, 1.45, 5.25), new THREE.Vector3(x, 0.95, 7.2),
+        new THREE.Vector3(x, 0.35, 9.4), new THREE.Vector3(x, -0.15, 12.2)
+      ]);
+      mesh(new THREE.TubeGeometry(curve, 32, 0.035, 6, false), ropeMaterial, 0, 0, 0, bridge);
+      for (let i = 0; i < 5; i++) {
+        const t = i / 4;
+        const p = curve.getPoint(t);
+        mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.8, 6), ropeMaterial, p.x, p.y - 0.4, p.z, bridge);
+      }
+    }
+
+    // A narrow waterfall spilling from the rear of the island.
+    const waterUniforms = { time: { value: 0 } };
+    const waterMaterial = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: waterUniforms,
+      vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+      fragmentShader: `
+        varying vec2 vUv; uniform float time;
+        void main(){
+          float streak = sin(vUv.x * 38.0 + sin(vUv.y * 16.0 + time) * 2.0) * 0.5 + 0.5;
+          float fade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+          vec3 color = mix(vec3(0.55,0.72,0.78), vec3(0.9,0.96,0.95), streak);
+          gl_FragColor = vec4(color, (0.18 + streak * 0.26) * fade);
+        }
+      `
+    });
+    const waterfall = mesh(new THREE.PlaneGeometry(1.7, 10, 1, 20), waterMaterial, -2.8, -5.3, -5.4, scene);
+    waterfall.rotation.x = -0.13;
+    waterfall.rotation.y = 0.15;
+    waterfall.castShadow = false;
+
+    // Cloud sea shader with layered procedural noise.
+    const cloudUniforms = { time: { value: 0 } };
+    const cloudSeaMaterial = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: cloudUniforms,
+      vertexShader: `
+        varying vec2 vUv;
+        void main(){
+          vUv = uv;
+          vec3 p = position;
+          p.z += sin(p.x * 0.35 + p.y * 0.22) * 0.35 + cos(p.y * 0.4) * 0.25;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        uniform float time;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+        float noise(vec2 p){
+          vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+        }
+        float fbm(vec2 p){
+          float v=0.0, a=0.5;
+          for(int i=0;i<5;i++){ v+=a*noise(p); p=p*2.03+vec2(17.1,9.2); a*=0.5; }
+          return v;
+        }
+        void main(){
+          vec2 p = vUv * 9.0 + vec2(time * 0.008, time * 0.003);
+          float n = fbm(p) * 0.72 + fbm(p * 2.7) * 0.28;
+          float cloud = smoothstep(0.43, 0.72, n);
+          float edge = smoothstep(0.0,0.12,vUv.x)*smoothstep(1.0,0.88,vUv.x)*smoothstep(0.0,0.12,vUv.y)*smoothstep(1.0,0.88,vUv.y);
+          vec3 color = mix(vec3(0.42,0.56,0.67), vec3(1.0,0.95,0.88), cloud);
+          gl_FragColor = vec4(color, cloud * 0.64 * edge);
+        }
+      `
+    });
+    const cloudSea = mesh(new THREE.PlaneGeometry(160, 160, 90, 90), cloudSeaMaterial, 0, -14.2, 0, scene);
+    cloudSea.rotation.x = -Math.PI / 2;
+    cloudSea.castShadow = false;
+    cloudSea.receiveShadow = false;
+    cloudSea.renderOrder = -1;
+
+    function makeCloudTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      for (let i = 0; i < 18; i++) {
+        const x = range(35, 221), y = range(70, 186), radius = range(22, 62);
+        const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        gradient.addColorStop(0, 'rgba(255,255,255,.68)');
+        gradient.addColorStop(0.45, 'rgba(255,255,255,.32)');
+        gradient.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 256, 256);
+      }
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+    const cloudTexture = makeCloudTexture();
+    const clouds = [];
+    for (let i = 0; i < 190; i++) {
+      const angle = range(0, Math.PI * 2);
+      const radius = range(8, 82);
+      const material = new THREE.SpriteMaterial({ map: cloudTexture, color: i % 4 === 0 ? 0xe6d9d2 : 0xe6edf0, transparent: true, opacity: range(0.38, 0.78), depthWrite: false, fog: false });
+      const sprite = new THREE.Sprite(material);
+      sprite.position.set(Math.cos(angle) * radius, range(-13.5, -8.8), Math.sin(angle) * radius);
+      const scale = range(9, 25);
+      sprite.scale.set(scale * range(1.1, 1.8), scale * range(0.55, 0.9), 1);
+      sprite.userData.baseX = sprite.position.x;
+      sprite.userData.baseZ = sprite.position.z;
+      sprite.userData.speed = range(0.08, 0.22);
+      sprite.renderOrder = 2;
+      scene.add(sprite);
+      clouds.push(sprite);
+    }
+    // Wisps close to the island give the floating rock a sense of scale.
+    for (let i = 0; i < 22; i++) {
+      const angle = range(0, Math.PI * 2);
+      const radius = range(7, 15);
+      const material = new THREE.SpriteMaterial({ map: cloudTexture, color: 0xf0e7df, transparent: true, opacity: range(0.25, 0.52), depthWrite: false, fog: false });
+      const sprite = new THREE.Sprite(material);
+      sprite.position.set(Math.cos(angle) * radius, range(-8, -4), Math.sin(angle) * radius);
+      sprite.scale.set(range(5, 12), range(2.5, 5), 1);
+      sprite.renderOrder = 2;
+      scene.add(sprite);
+      clouds.push(sprite);
+    }
+
+    // Tiny floating fragments orbit the main island.
+    const fragments = [];
+    for (let i = 0; i < 9; i++) {
+      const angle = i / 9 * Math.PI * 2 + range(-0.2, 0.2);
+      const radius = range(9.5, 13.5);
+      const fragment = new THREE.Group();
+      fragment.position.set(Math.cos(angle) * radius, range(-3, -7), Math.sin(angle) * radius);
+      scene.add(fragment);
+      const rock = mesh(new THREE.DodecahedronGeometry(range(0.35, 0.8), 0), rockShardMaterial, 0, 0, 0, fragment);
+      rock.scale.set(range(0.8, 1.5), range(1.2, 2.0), range(0.8, 1.3));
+      rock.rotation.set(range(0, 2), range(0, 2), range(0, 2));
+      const cap = mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.16, 7), grassMaterial, 0, 0.48, 0, fragment);
+      cap.scale.set(range(0.8, 1.3), 1, range(0.8, 1.3));
+      fragment.userData.baseY = fragment.position.y;
+      fragment.userData.phase = range(0, Math.PI * 2);
+      fragments.push(fragment);
+    }
+
+    // Soft bloom is deliberately restrained so stone details stay readable.
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.65, 0.88);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+
+    let autoOrbit = true;
+    const orbitButton = document.getElementById('orbit-button');
+    const resetButton = document.getElementById('reset-button');
+    function updateOrbitButton() {
+      orbitButton.textContent = autoOrbit ? 'Auto orbit · on' : 'Auto orbit · off';
+      orbitButton.setAttribute('aria-pressed', String(autoOrbit));
+    }
+    updateOrbitButton();
+    orbitButton.addEventListener('click', () => {
+      autoOrbit = !autoOrbit;
+      controls.autoRotate = autoOrbit;
+      updateOrbitButton();
+    });
+    resetButton.addEventListener('click', () => {
+      camera.position.copy(homePosition);
+      controls.target.copy(homeTarget);
+      controls.update();
+    });
+    controls.addEventListener('start', () => {
+      if (autoOrbit) {
+        autoOrbit = false;
+        controls.autoRotate = false;
+        updateOrbitButton();
+      }
+    });
+    addEventListener('keydown', (event) => {
+      if (event.key.toLowerCase() === 'r') resetButton.click();
+      if (event.code === 'Space' && event.target === document.body) {
+        event.preventDefault();
+        orbitButton.click();
+      }
+    });
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      composer.setSize(innerWidth, innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    let firstFrame = true;
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+      controls.update();
+      waterUniforms.time.value = elapsed;
+      cloudUniforms.time.value = elapsed;
+
+      for (const item of flags) {
+        const positions = item.flag.geometry.attributes.position;
+        const array = positions.array;
+        for (let i = 0; i < positions.count; i++) {
+          const x = item.original[i * 3];
+          const y = item.original[i * 3 + 1];
+          const wave = Math.sin(x * 5.5 + elapsed * 3.2 + item.phase) * 0.11 * (x / item.scale);
+          array[i * 3 + 2] = wave;
+          array[i * 3 + 1] = y + Math.sin(x * 4.0 + elapsed * 2.0) * 0.025 * (x / item.scale);
+        }
+        positions.needsUpdate = true;
+      }
+      for (let i = 0; i < clouds.length; i++) {
+        const sprite = clouds[i];
+        sprite.position.x = sprite.userData.baseX + Math.sin(elapsed * sprite.userData.speed + i) * 1.8;
+        sprite.position.z = sprite.userData.baseZ + Math.cos(elapsed * sprite.userData.speed * 0.7 + i) * 1.2;
+      }
+      for (const fragment of fragments) {
+        fragment.position.y = fragment.userData.baseY + Math.sin(elapsed * 0.65 + fragment.userData.phase) * 0.28;
+        fragment.rotation.y += 0.0015;
+      }
+      composer.render();
+      if (firstFrame) {
+        firstFrame = false;
+        requestAnimationFrame(() => loader.classList.add('hidden'));
+      }
+    }
+    animate();
+  </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+ "case": "3d_voxel_ship",
+ "kind": "visual",
+ "label": "nemo_high",
+ "model": "nemochonk-compact",
+ "thinking": "high",
+ "wall_s": 1102.1,
+ "timed_out": false,
+ "exit_code": 0,
+ "assistant_turns": 13,
+ "usage": {
+  "input": 8516,
+  "output": 39349,
+  "total": 500902
+ },
+ "tool_calls": 12,
+ "tool_errors": 0,
+ "stop_reasons": [
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "stop"
+ ],
+ "final_text": "Created `index.html`, a self-contained WebGL2 voxel scene featuring:\n\n- An intricate ship with sails, rigging, cabins, cargo, and animated buoyancy physics\n- Animated ocean waves, foam, bubbles, swimming fish, and storm mode\n- Transparent glass bottle with a detailed cork stopper\n- Lighthouse, palm island, ruins, coral, treasure, clouds, birds, and sparkles\n- Orbit/zoom controls plus pause and reset buttons\n\nVerified with Playwright in Chrome: the scene renders successfully and the `errors` array is empty.",
+ "index_exists": true,
+ "index_bytes": 41746,
+ "render": {
+  "rendered": true,
+  "errors": [],
+  "logs": [
+   "warning: [.WebGL-0x24d400608800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x24d400608800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x24d400608800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+   "warning: [.WebGL-0x24d400608800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "png_bytes": 679453,
+  "info": {
+   "title": "The Bottle Voyage — Voxel Ocean",
+   "canvas": 1,
+   "scripts": 1,
+   "bodyText": "A TINY WORLD IN A BOTTLE\nThe Bottle Voyage\n\nAn ocean, a ship, and a little magic — all in voxels.\n\nLIVE SIMULATION\nDrag to orbit · Scroll to zoom · Space to pause\nPause\nStorm\nReset view",
+   "webgl": true,
+   "webgpu": true
+  }
+ }
+}

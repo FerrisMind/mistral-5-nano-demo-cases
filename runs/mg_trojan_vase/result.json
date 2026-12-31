@@ -1,0 +1,54 @@
+{
+ "case": "mg_trojan_vase",
+ "kind": "visual",
+ "label": "nemo_high",
+ "model": "nemochonk-compact",
+ "thinking": "high",
+ "wall_s": 863.7,
+ "timed_out": false,
+ "exit_code": 0,
+ "assistant_turns": 17,
+ "usage": {
+  "input": 8146,
+  "output": 24700,
+  "total": 439377
+ },
+ "tool_calls": 16,
+ "tool_errors": 0,
+ "stop_reasons": [
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "toolUse",
+  "stop"
+ ],
+ "final_text": "Created `index.html`: a self-contained, code-drawn 20-second looping animation featuring a rotating Greek vase, the Trojan horse entering the city, night falling, and hidden warriors emerging.\n\nVerified with Playwright: **no runtime errors** (`errors: []`) and no console logs.",
+ "index_exists": true,
+ "index_bytes": 21396,
+ "render": {
+  "rendered": true,
+  "errors": [],
+  "logs": [],
+  "png_bytes": 876164,
+  "info": {
+   "title": "Trojan Horse — A 20-Second Vase Animation",
+   "canvas": 1,
+   "scripts": 1,
+   "bodyText": "",
+   "webgl": true,
+   "webgpu": true
+  }
+ }
+}

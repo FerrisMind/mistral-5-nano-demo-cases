@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Bottle Voyage — Voxel Ocean</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(ellipse at 50% 32%, #183c58 0%, #102b43 27%, #091a2d 53%, #040a16 100%);
+    color: #eaf8ff;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  body::before {
+    content: "";
+    position: fixed; inset: 0; pointer-events: none; opacity: .42;
+    background-image:
+      radial-gradient(circle at 12% 18%, #b9f4ff 0 1px, transparent 1.5px),
+      radial-gradient(circle at 82% 12%, #ffe8a3 0 1px, transparent 1.5px),
+      radial-gradient(circle at 68% 76%, #8bd9ff 0 1px, transparent 1.5px),
+      radial-gradient(circle at 24% 82%, #b9f4ff 0 1px, transparent 1.5px),
+      radial-gradient(circle at 91% 52%, #ffe8a3 0 1px, transparent 1.5px);
+    background-size: 170px 170px, 230px 230px, 290px 290px, 310px 310px, 260px 260px;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    box-shadow: inset 0 0 180px 35px rgba(0, 5, 15, .62);
+    background: linear-gradient(180deg, rgba(4, 12, 24, .08), transparent 25%, transparent 75%, rgba(2, 7, 16, .22));
+  }
+  #hud { position: fixed; top: 28px; left: 32px; pointer-events: none; max-width: 390px; }
+  .eyebrow { color: #8edce8; font-size: 10px; font-weight: 800; letter-spacing: .24em; text-transform: uppercase; }
+  h1 { margin: 8px 0 7px; font-size: clamp(25px, 3.2vw, 43px); line-height: .98; letter-spacing: -.045em; font-weight: 850; }
+  #hud p { margin: 0; color: #b5c9d7; font-size: 13px; letter-spacing: .01em; }
+  #status {
+    position: fixed; top: 30px; right: 30px; display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border: 1px solid rgba(142, 220, 232, .25); border-radius: 999px;
+    background: rgba(6, 22, 37, .52); color: #a9e8ef; font-size: 10px; font-weight: 800; letter-spacing: .14em;
+    pointer-events: none; backdrop-filter: blur(10px);
+  }
+  #status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #62f5cf; box-shadow: 0 0 12px #62f5cf; }
+  #controls {
+    position: fixed; left: 50%; bottom: 25px; transform: translateX(-50%);
+    display: flex; gap: 8px; padding: 7px; border: 1px solid rgba(154, 223, 235, .2); border-radius: 14px;
+    background: rgba(6, 20, 34, .72); backdrop-filter: blur(14px); box-shadow: 0 12px 35px rgba(0, 0, 0, .22);
+  }
+  button {
+    appearance: none; border: 1px solid transparent; border-radius: 8px; padding: 9px 13px;
+    background: transparent; color: #c4e5ed; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer;
+    transition: background .18s, color .18s, border-color .18s;
+  }
+  button:hover, button:focus-visible { background: rgba(108, 210, 226, .14); color: #fff; border-color: rgba(142, 220, 232, .25); outline: none; }
+  button.active { color: #ffe49a; background: rgba(255, 196, 87, .1); }
+  #hint { position: fixed; bottom: 82px; left: 50%; transform: translateX(-50%); color: rgba(190, 220, 230, .65); font-size: 10px; letter-spacing: .08em; white-space: nowrap; pointer-events: none; }
+  #error { display: none; position: fixed; inset: 0; place-items: center; padding: 30px; text-align: center; background: #071322; color: #ffd6c9; font-size: 16px; }
+  @media (max-width: 650px) {
+    #hud { top: 20px; left: 20px; }
+    #status { top: 20px; right: 18px; }
+    #hud p { font-size: 11px; }
+    #controls { bottom: 18px; }
+    #hint { bottom: 73px; font-size: 9px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Animated voxel ship sailing inside a glass bottle"></canvas>
+<div id="vignette"></div>
+<div id="hud">
+  <div class="eyebrow">A tiny world in a bottle</div>
+  <h1>The Bottle Voyage</h1>
+  <p>An ocean, a ship, and a little magic — all in voxels.</p>
+</div>
+<div id="status">LIVE SIMULATION</div>
+<div id="hint">Drag to orbit · Scroll to zoom · Space to pause</div>
+<div id="controls">
+  <button id="pause" type="button">Pause</button>
+  <button id="storm" type="button">Storm</button>
+  <button id="reset" type="button">Reset view</button>
+</div>
+<div id="error">WebGL 2 is required to view this diorama. Please open it in a current version of Chrome.</div>
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('scene');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: false });
+  if (!gl) {
+    document.getElementById('error').style.display = 'grid';
+    return;
+  }
+
+  // ---------- Small matrix and color toolkit ----------
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  let seed = 0x5f3759df;
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  function hash(x, z) {
+    const n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function rgb(hex) {
+    return [((hex >> 16) & 255) / 255, ((hex >> 8) & 255) / 255, (hex & 255) / 255];
+  }
+  function tint(c, amount) {
+    return [clamp(c[0] * amount, 0, 1), clamp(c[1] * amount, 0, 1), clamp(c[2] * amount, 0, 1)];
+  }
+  function mixColor(a, b, t) {
+    return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  }
+  const C = {
+    navy: rgb(0x173b63), deepWater: rgb(0x12577d), midWater: rgb(0x168ca8), shallowWater: rgb(0x28c5c5),
+    foam: rgb(0xc9fff1), cyan: rgb(0x65e8ed), blue: rgb(0x4ea9dc), glass: rgb(0x8edce8),
+    hull: rgb(0x633b32), hullDark: rgb(0x352d3c), wood: rgb(0xb87545), woodLight: rgb(0xe0a15e),
+    deck: rgb(0xd49a58), red: rgb(0xe65b55), redDark: rgb(0xa83d46), gold: rgb(0xffc85a),
+    cream: rgb(0xffe8b5), white: rgb(0xf1f5e9), black: rgb(0x18283a), stone: rgb(0x788b9c),
+    stoneDark: rgb(0x4d6176), sand: rgb(0xe5b978), sandLight: rgb(0xf3cf8b), rock: rgb(0x8395a0),
+    green: rgb(0x58ce78), greenDark: rgb(0x26936d), greenLight: rgb(0x9be56f),
+    coral: rgb(0xff7c8d), purple: rgb(0xa675ed), pink: rgb(0xffa0c2), orange: rgb(0xff9a4d),
+    lantern: rgb(0xffe59a), cork: rgb(0xa87545), corkLight: rgb(0xd49a64)
+  };
+
+  function identity() {
+    const m = new Float32Array(16);
+    m[0] = m[5] = m[10] = m[15] = 1;
+    return m;
+  }
+  function translation(x, y, z) {
+    const m = identity(); m[12] = x; m[13] = y; m[14] = z; return m;
+  }
+  function scaling(x, y, z) {
+    const m = identity(); m[0] = x; m[5] = y; m[10] = z; return m;
+  }
+  function rotationX(a) {
+    const c = Math.cos(a), s = Math.sin(a), m = identity();
+    m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m;
+  }
+  function rotationY(a) {
+    const c = Math.cos(a), s = Math.sin(a), m = identity();
+    m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m;
+  }
+  function rotationZ(a) {
+    const c = Math.cos(a), s = Math.sin(a), m = identity();
+    m[0] = c; m[1] = s; m[4] = -s; m[5] = c; return m;
+  }
+  function matMul(a, b) {
+    const out = new Float32Array(16);
+    for (let col = 0; col < 4; col++) {
+      for (let row = 0; row < 4; row++) {
+        out[col * 4 + row] =
+          a[row] * b[col * 4] + a[4 + row] * b[col * 4 + 1] +
+          a[8 + row] * b[col * 4 + 2] + a[12 + row] * b[col * 4 + 3];
+      }
+    }
+    return out;
+  }
+  function compose(x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) {
+    let m = translation(x, y, z);
+    m = matMul(m, rotationZ(rz));
+    m = matMul(m, rotationY(ry));
+    m = matMul(m, rotationX(rx));
+    return matMul(m, scaling(sx, sy, sz));
+  }
+  function voxel(x, y, z, sx, sy, sz, color, alpha = 1, kind = 0, emissive = 0, rx = 0, ry = 0, rz = 0) {
+    return { m: compose(x, y, z, sx, sy, sz, rx, ry, rz), color, alpha, kind, emissive };
+  }
+  function transformed(v, parent) {
+    return { m: matMul(parent, v.m), color: v.color, alpha: v.alpha, kind: v.kind, emissive: v.emissive };
+  }
+
+  // ---------- WebGL shaders and instanced cube geometry ----------
+  const vertexSource = `#version 300 es
+    precision highp float;
+    layout(location=0) in vec3 aPosition;
+    layout(location=1) in vec3 aNormal;
+    layout(location=2) in vec2 aUv;
+    layout(location=3) in vec4 aModel0;
+    layout(location=4) in vec4 aModel1;
+    layout(location=5) in vec4 aModel2;
+    layout(location=6) in vec4 aModel3;
+    layout(location=7) in vec3 aColor;
+    layout(location=8) in vec4 aParams;
+    uniform mat4 uViewProj;
+    out vec3 vColor;
+    out vec3 vNormal;
+    out vec3 vWorld;
+    out vec2 vUv;
+    out float vAlpha;
+    out float vKind;
+    out float vEmissive;
+    void main() {
+      mat4 model = mat4(aModel0, aModel1, aModel2, aModel3);
+      vec4 world = model * vec4(aPosition, 1.0);
+      vWorld = world.xyz;
+      vNormal = normalize(mat3(model) * aNormal);
+      vColor = aColor;
+      vUv = aUv;
+      vAlpha = aParams.y;
+      vKind = aParams.z;
+      vEmissive = aParams.x;
+      gl_Position = uViewProj * world;
+    }`;
+  const fragmentSource = `#version 300 es
+    precision highp float;
+    in vec3 vColor;
+    in vec3 vNormal;
+    in vec3 vWorld;
+    in vec2 vUv;
+    in float vAlpha;
+    in float vKind;
+    in float vEmissive;
+    uniform vec3 uCamera;
+    uniform vec3 uLightDir;
+    uniform vec3 uFogColor;
+    out vec4 fragColor;
+    void main() {
+      vec3 N = normalize(vNormal);
+      vec3 V = normalize(uCamera - vWorld);
+      float diffuse = max(dot(N, uLightDir), 0.0);
+      float sky = 0.5 + 0.5 * N.y;
+      float fill = max(dot(N, normalize(vec3(0.5, 0.15, -0.65))), 0.0);
+      vec3 H = normalize(uLightDir + V);
+      float specular = pow(max(dot(N, H), 0.0), 32.0);
+      float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+      float edgeShade = smoothstep(0.0, 0.075, edge);
+      vec3 base = vColor;
+      vec3 col = base * (0.48 + diffuse * 0.70 + sky * 0.12 + fill * 0.12);
+      col *= mix(0.80, 1.0, edgeShade);
+      col += base * specular * (0.28 + vEmissive * 0.3);
+      float fresnel = pow(1.0 - abs(dot(N, V)), 2.0);
+      float alpha = vAlpha;
+      if (vKind > 0.5 && vKind < 1.5) {
+        alpha = clamp(vAlpha + fresnel * 0.18, 0.0, 0.42);
+        col += vec3(0.08, 0.25, 0.30) * fresnel;
+        col += vec3(0.7, 0.95, 1.0) * pow(max(dot(N, H), 0.0), 18.0) * 0.60;
+      } else if (vKind > 1.5 && vKind < 2.5) {
+        alpha = vAlpha + fresnel * 0.04;
+        col += vec3(0.06, 0.24, 0.25) * fresnel;
+        col += base * 0.10;
+      } else if (vKind > 2.5) {
+        alpha = vAlpha + fresnel * 0.12;
+        col += vec3(0.16, 0.42, 0.48) * fresnel;
+      }
+      col = mix(col, base * 1.55 + vec3(0.12), vEmissive);
+      float distanceToCamera = length(uCamera - vWorld);
+      float fog = smoothstep(22.0, 42.0, distanceToCamera);
+      col = mix(col, uFogColor, fog * 0.32);
+      col = pow(max(col, 0.0), vec3(0.88));
+      fragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+    }`;
+
+  function compileShader(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(shader));
+      throw new Error('Shader compilation failed');
+    }
+    return shader;
+  }
+  const program = gl.createProgram();
+  gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vertexSource));
+  gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fragmentSource));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error(gl.getProgramInfoLog(program));
+    throw new Error('Program linking failed');
+  }
+  gl.useProgram(program);
+  const uniforms = {
+    viewProj: gl.getUniformLocation(program, 'uViewProj'),
+    camera: gl.getUniformLocation(program, 'uCamera'),
+    light: gl.getUniformLocation(program, 'uLightDir'),
+    fog: gl.getUniformLocation(program, 'uFogColor')
+  };
+
+  const cubeVertices = [];
+  const cubeNormals = [];
+  const cubeUvs = [];
+  const cubeIndices = [];
+  const faces = [
+    { n: [0, 0, 1], p: [[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]] },
+    { n: [0, 0, -1], p: [[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]] },
+    { n: [1, 0, 0], p: [[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]] },
+    { n: [-1, 0, 0], p: [[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]] },
+    { n: [0, 1, 0], p: [[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]] },
+    { n: [0, -1, 0], p: [[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]] }
+  ];
+  for (const face of faces) {
+    const start = cubeVertices.length / 3;
+    const uv = [[0,0],[1,0],[1,1],[0,1]];
+    for (let i = 0; i < 4; i++) {
+      cubeVertices.push(...face.p[i]);
+      cubeNormals.push(...face.n);
+      cubeUvs.push(...uv[i]);
+    }
+    cubeIndices.push(start, start + 1, start + 2, start, start + 2, start + 3);
+  }
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const positionBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cubeVertices), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  const normalBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cubeNormals), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+  const uvBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, uvBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cubeUvs), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
+  const indexBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(cubeIndices), gl.STATIC_DRAW);
+  const instanceBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
+  const stride = 23 * 4;
+  for (let i = 0; i < 4; i++) {
+    const location = 3 + i;
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, 4, gl.FLOAT, false, stride, i * 16);
+    gl.vertexAttribDivisor(location, 1);
+  }
+  gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 3, gl.FLOAT, false, stride, 64); gl.vertexAttribDivisor(7, 1);
+  gl.enableVertexAttribArray(8); gl.vertexAttribPointer(8, 4, gl.FLOAT, false, stride, 76); gl.vertexAttribDivisor(8, 1);
+
+  function uploadAndDraw(list) {
+    if (!list.length) return;
+    const data = new Float32Array(list.length * 23);
+    for (let i = 0; i < list.length; i++) {
+      const v = list[i], o = i * 23;
+      data.set(v.m, o);
+      data[o + 16] = v.color[0]; data[o + 17] = v.color[1]; data[o + 18] = v.color[2];
+      data[o + 19] = v.emissive; data[o + 20] = v.alpha; data[o + 21] = v.kind; data[o + 22] = 0;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, instanceBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, list.length);
+  }
+
+  // ---------- Camera matrices ----------
+  function perspective(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), m = new Float32Array(16);
+    m[0] = f / aspect; m[5] = f; m[10] = (far + near) / (near - far); m[11] = -1;
+    m[14] = (2 * far * near) / (near - far); return m;
+  }
+  function lookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let length = Math.hypot(zx, zy, zz); zx /= length; zy /= length; zz /= length;
+    let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+    length = Math.hypot(xx, xy, xz); xx /= length; xy /= length; xz /= length;
+    const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    const m = new Float32Array(16);
+    m[0] = xx; m[1] = yx; m[2] = zx; m[3] = 0;
+    m[4] = xy; m[5] = yy; m[6] = zy; m[7] = 0;
+    m[8] = xz; m[9] = yz; m[10] = zz; m[11] = 0;
+    m[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+    m[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+    m[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]); m[15] = 1;
+    return m;
+  }
+
+  // ---------- Scene construction ----------
+  const staticOpaque = [];
+  const staticTransparent = [];
+  function addStatic(v) {
+    if (v.alpha < 0.995 || v.kind !== 0) staticTransparent.push(v);
+    else staticOpaque.push(v);
+  }
+  function addMany(list, values) { for (const v of values) list.push(v); }
+
+  // The ocean is a circular, animated heightfield made from individual voxels.
+  const oceanCells = [];
+  const oceanStep = 0.46;
+  for (let ix = -9; ix <= 9; ix++) {
+    for (let iz = -9; iz <= 9; iz++) {
+      const x = ix * oceanStep, z = iz * oceanStep;
+      const r = Math.hypot(x, z);
+      if (r > 4.18) continue;
+      oceanCells.push({ x, z, r, phase: hash(ix, iz) * TAU, foam: hash(ix + 4, iz - 7) > 0.78 });
+    }
+  }
+  let stormMode = false;
+  function waveHeight(x, z, t) {
+    const energy = stormMode ? 1.65 : 1.0;
+    return -0.66 + energy * (
+      0.145 * Math.sin(x * 1.35 + t * 1.45) +
+      0.105 * Math.cos(z * 1.65 - t * 1.12) +
+      0.065 * Math.sin((x + z) * 2.15 + t * 1.75)
+    );
+  }
+  function seaColor(cell, h) {
+    const crest = clamp((h + 0.66) * 2.4 + 0.5, 0, 1);
+    return mixColor(C.shallowWater, C.foam, crest * 0.68);
+  }
+
+  // Sand, rocks, reef, and a tiny sunken treasure.
+  for (const cell of oceanCells) {
+    const variation = 0.88 + hash(cell.x * 3, cell.z * 3) * 0.20;
+    addStatic(voxel(cell.x, -3.18 + hash(cell.x, cell.z) * 0.08, cell.z, 0.45, 0.20, 0.45,
+      tint(cell.r > 3.6 ? C.stoneDark : C.sand, variation)));
+  }
+  for (let i = 0; i < 42; i++) {
+    const a = random() * TAU, r = 1.0 + random() * 3.0;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const s = 0.18 + random() * 0.25;
+    addStatic(voxel(x, -2.96 + random() * 0.13, z, s, s * 0.7, s,
+      random() > 0.5 ? C.rock : C.stoneDark));
+  }
+  // Coral branches and seaweed are deliberately colorful against the blue water.
+  const reefColors = [C.coral, C.purple, C.orange, C.pink];
+  for (let i = 0; i < 14; i++) {
+    const a = random() * TAU, r = 1.3 + random() * 2.5;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const c = reefColors[i % reefColors.length];
+    for (let j = 0; j < 4; j++) {
+      addStatic(voxel(x + Math.sin(j * 1.7) * 0.12, -2.85 + j * 0.22, z + Math.cos(j) * 0.09,
+        0.18, 0.22, 0.18, tint(c, 0.85 + j * 0.07)));
+    }
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = random() * TAU, r = 1.6 + random() * 2.1;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    for (let j = 0; j < 4; j++) {
+      addStatic(voxel(x + Math.sin(j * 1.3) * 0.10, -2.95 + j * 0.25, z,
+        0.13, 0.28, 0.13, j % 2 ? C.green : C.greenDark));
+    }
+  }
+  // Treasure chest on the sand.
+  addStatic(voxel(1.25, -2.72, 1.75, 0.72, 0.42, 0.48, C.hull));
+  addStatic(voxel(1.25, -2.48, 1.75, 0.78, 0.12, 0.52, C.gold));
+  addStatic(voxel(1.25, -2.25, 1.75, 0.66, 0.18, 0.48, C.woodLight, 1, 0, 0, -0.18));
+  for (let i = 0; i < 9; i++) {
+    addStatic(voxel(0.65 + random() * 1.25, -2.96, 1.25 + random() * 1.0, 0.14, 0.08, 0.14, C.gold));
+  }
+  // Starfish and shells.
+  for (let i = 0; i < 5; i++) {
+    const a = i * TAU / 5;
+    addStatic(voxel(-1.55 + Math.cos(a) * 0.28, -2.98, 1.15 + Math.sin(a) * 0.28, 0.18, 0.10, 0.18, C.orange));
+  }
+  addStatic(voxel(-1.55, -2.88, 1.15, 0.25, 0.12, 0.25, C.coral));
+  addStatic(voxel(2.3, -2.92, -0.5, 0.32, 0.12, 0.28, C.pink));
+
+  // Island helper: rocky bases with sandy, slightly uneven tops.
+  function makeIsland(cx, cz, radius, top) {
+    const step = 0.34;
+    for (let ix = -4; ix <= 4; ix++) {
+      for (let iz = -4; iz <= 4; iz++) {
+        const dx = ix * step, dz = iz * step, d = Math.hypot(dx, dz);
+        if (d > radius) continue;
+        const h = top + (1 - d / radius) * 0.30 + hash(ix + cx, iz + cz) * 0.08;
+        const base = -0.56;
+        addStatic(voxel(cx + dx, (base + h) * 0.5, cz + dz, 0.35, h - base, 0.35,
+          tint(d > radius * 0.72 ? C.stoneDark : C.rock, 0.85 + hash(ix, iz) * 0.25)));
+        addStatic(voxel(cx + dx, h + 0.08, cz + dz, 0.36, 0.17, 0.36,
+          tint(hash(ix + 2, iz) > 0.5 ? C.sandLight : C.sand, 0.92 + hash(ix, iz) * 0.15)));
+      }
+    }
+  }
+  makeIsland(-2.55, 1.55, 1.02, 0.08);
+  makeIsland(2.45, -1.65, 0.96, 0.12);
+  // A small stone arch and shrubs on the left island.
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 4; j++) {
+      addStatic(voxel(-3.05 + side * 0.38, 0.38 + j * 0.25, 1.85, 0.20, 0.25, 0.20,
+        j % 2 ? C.stone : C.stoneDark));
+    }
+  }
+  for (let j = 0; j < 5; j++) {
+    addStatic(voxel(-3.05 + (j - 2) * 0.20, 1.43, 1.85, 0.22, 0.20, 0.20, C.stone));
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = i * TAU / 8;
+    addStatic(voxel(-2.55 + Math.cos(a) * 0.72, 0.35, 1.55 + Math.sin(a) * 0.72,
+      0.18, 0.18, 0.18, i % 2 ? C.green : C.greenDark));
+  }
+
+  // Palm tree with a curved trunk and layered voxel fronds.
+  const palmX = -2.55, palmZ = 1.55;
+  for (let i = 0; i < 7; i++) {
+    const x = palmX + Math.sin(i * 0.65) * 0.13;
+    const z = palmZ + Math.cos(i * 0.5) * 0.06;
+    addStatic(voxel(x, 0.30 + i * 0.25, z, 0.18, 0.28, 0.18,
+      i % 2 ? C.wood : C.hull));
+  }
+  const crownY = 2.02;
+  for (let i = 0; i < 8; i++) {
+    const a = i * TAU / 8;
+    for (let j = 1; j <= 3; j++) {
+      const rr = j * 0.22;
+      addStatic(voxel(palmX + Math.cos(a) * rr, crownY - j * 0.07 + Math.sin(j) * 0.05,
+        palmZ + Math.sin(a) * rr, 0.25, 0.12, 0.25,
+        j === 3 ? C.greenLight : (i % 2 ? C.green : C.greenDark), 1, 0, 0, 0, -a));
+    }
+  }
+  addStatic(voxel(palmX, crownY, palmZ, 0.28, 0.18, 0.28, C.greenDark));
+  addStatic(voxel(palmX + 0.20, crownY - 0.15, palmZ + 0.12, 0.15, 0.15, 0.15, C.cork));
+
+  // Lighthouse on the right-hand island.
+  const lx = 2.45, lz = -1.65;
+  for (let i = 0; i < 8; i++) {
+    const y = 0.38 + i * 0.27;
+    const width = 0.58 - i * 0.025;
+    addStatic(voxel(lx, y, lz, width, 0.28, width, i % 2 ? C.white : C.red));
+    if (i === 2 || i === 5) {
+      addStatic(voxel(lx, y, lz + width * 0.51, 0.16, 0.15, 0.06, C.cyan, 1, 0, 0.45));
+    }
+  }
+  addStatic(voxel(lx, 2.55, lz, 0.82, 0.12, 0.82, C.stoneDark));
+  addStatic(voxel(lx, 2.72, lz, 0.38, 0.30, 0.38, C.lantern, 1, 0, 0.85));
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2;
+    addStatic(voxel(lx + Math.cos(a) * 0.24, 2.72, lz + Math.sin(a) * 0.24, 0.08, 0.34, 0.08, C.gold));
+  }
+  for (let i = 0; i < 3; i++) {
+    addStatic(voxel(lx, 2.98 + i * 0.16, lz, 0.48 - i * 0.12, 0.16, 0.48 - i * 0.12,
+      i === 2 ? C.gold : C.redDark));
+  }
+  // A soft, blocky lighthouse beam.
+  for (let i = 0; i < 7; i++) {
+    addStatic(voxel(lx + 0.45 + i * 0.27, 2.72, lz, 0.24, 0.10, 0.24, C.lantern, 0.13 - i * 0.012, 4));
+  }
+
+  // Clouds live inside the bottle too.
+  function cloud(cx, cy, cz, scale = 1) {
+    const puffs = [[-0.55,0,0,0.65],[-0.15,0.10,0,0.85],[0.35,0,0,0.65],[0.75,-0.03,0,0.45]];
+    for (const p of puffs) {
+      addStatic(voxel(cx + p[0] * scale, cy + p[1] * scale, cz, p[3] * scale, 0.28 * scale, 0.52 * scale,
+        p[0] < 0 ? C.white : C.cyan, 0.94));
+      addStatic(voxel(cx + p[0] * scale, cy + 0.16 * scale, cz, p[3] * 0.75 * scale, 0.16 * scale, 0.40 * scale,
+        C.white, 0.94));
+    }
+  }
+  cloud(-2.15, 3.05, -0.75, 0.85);
+  cloud(2.05, 3.35, 0.85, 0.72);
+
+  // ---------- The ship: a detailed local voxel assembly ----------
+  const shipLocal = [];
+  function shipBox(v) { shipLocal.push(v); }
+  // Hull rows taper toward a pointed bow and a broad stern.
+  for (let row = 0; row < 3; row++) {
+    const y = -0.56 + row * 0.29;
+    const step = 0.36;
+    for (let ix = -6; ix <= 6; ix++) {
+      const x = ix * step;
+      const absX = Math.abs(x);
+      let halfWidth = 0.82 - Math.max(0, absX - 1.25) * 0.34;
+      if (x > 1.65) halfWidth = 0.82 - (x - 1.65) * 0.52;
+      if (x < -1.65) halfWidth = 0.68;
+      halfWidth = Math.max(0.16, halfWidth);
+      for (let iz = -3; iz <= 3; iz++) {
+        const z = iz * step;
+        if (Math.abs(z) > halfWidth) continue;
+        const edge = Math.abs(z) > halfWidth - step * 0.65;
+        let c = row === 0 ? C.hullDark : (row === 1 ? C.hull : C.wood);
+        if (edge) c = row === 2 ? C.redDark : C.hullDark;
+        if ((ix + iz + row) % 5 === 0) c = C.gold;
+        shipBox(voxel(x, y, z, 0.35, 0.27, 0.35, tint(c, 0.92 + hash(ix, iz + row) * 0.16)));
+      }
+    }
+  }
+  // Deck planks and a raised bow.
+  for (let ix = -5; ix <= 5; ix++) {
+    const x = ix * 0.36;
+    for (let iz = -2; iz <= 2; iz++) {
+      const z = iz * 0.36;
+      if (Math.abs(z) > 0.76) continue;
+      shipBox(voxel(x, 0.25, z, 0.35, 0.16, 0.35,
+        (ix + iz) % 3 === 0 ? C.woodLight : C.deck));
+    }
+  }
+  shipBox(voxel(2.18, 0.18, 0, 0.42, 0.25, 0.42, C.gold));
+  shipBox(voxel(2.42, 0.30, 0, 0.20, 0.30, 0.20, C.red));
+  // Side rails and posts.
+  for (const side of [-1, 1]) {
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 0.42;
+      shipBox(voxel(x, 0.57, side * 0.82, 0.10, 0.48, 0.10, C.hullDark));
+      shipBox(voxel(x, 0.80, side * 0.82, 0.13, 0.10, 0.13, C.gold));
+    }
+    for (let i = -3; i <= 3; i++) {
+      shipBox(voxel(i * 0.55, 0.72, side * 0.82, 0.56, 0.08, 0.08, C.woodLight));
+    }
+  }
+  // Stern cabin, windows, and roof.
+  shipBox(voxel(-0.95, 0.58, 0, 0.95, 0.58, 1.10, C.cream));
+  shipBox(voxel(-0.95, 0.94, 0, 1.08, 0.16, 1.20, C.redDark));
+  shipBox(voxel(-0.95, 1.08, 0, 0.82, 0.12, 0.94, C.red));
+  for (const side of [-1, 1]) {
+    shipBox(voxel(-0.95, 0.64, side * 0.56, 0.34, 0.25, 0.06, C.cyan, 1, 0, 0.25));
+    shipBox(voxel(-1.30, 0.64, side * 0.56, 0.20, 0.25, 0.06, C.blue, 1, 0, 0.18));
+  }
+  shipBox(voxel(-0.95, 0.64, 0.57, 0.22, 0.28, 0.06, C.lantern, 1, 0, 0.35));
+  // Main mast and a billowing, striped sail.
+  for (let i = 0; i < 9; i++) {
+    shipBox(voxel(0.42, 0.42 + i * 0.26, 0, 0.16, 0.28, 0.16, i % 3 === 0 ? C.gold : C.hull));
+  }
+  shipBox(voxel(0.42, 2.77, 0, 0.22, 0.20, 0.22, C.gold));
+  for (let ix = -3; ix <= 4; ix++) {
+    const x = 0.42 + ix * 0.25;
+    for (let iy = 0; iy < 7; iy++) {
+      const y = 0.72 + iy * 0.25;
+      const half = 0.30 + iy * 0.12;
+      if (Math.abs(x - 0.42) > half) continue;
+      const stripe = iy === 3 || (ix === 1 && iy > 3);
+      const border = Math.abs(x - 0.42) > half - 0.18 || iy === 0 || iy === 6;
+      shipBox(voxel(x, y, 0.08 + Math.sin(iy * 0.7) * 0.035, 0.24, 0.24, 0.10,
+        border ? C.gold : (stripe ? C.red : C.cream)));
+    }
+  }
+  // Crossbeam and a smaller jib sail near the bow.
+  shipBox(voxel(0.42, 1.68, 0, 0.16, 0.14, 1.60, C.hullDark));
+  for (let i = 0; i < 7; i++) {
+    const x = 0.82 + i * 0.22, y = 0.70 + i * 0.20;
+    shipBox(voxel(x, y, 0.10, 0.23, 0.23, 0.10, i % 3 === 0 ? C.gold : C.cream));
+  }
+  // Rigging is a dotted line of tiny voxels, keeping the silhouette crisp.
+  function dottedLine(a, b, count, color, size = 0.055) {
+    for (let i = 0; i <= count; i++) {
+      const t = i / count;
+      shipBox(voxel(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t),
+        size, size, size, color));
+    }
+  }
+  dottedLine([0.42, 2.72, 0], [1.95, 0.42, 0], 15, C.gold);
+  dottedLine([0.42, 2.72, 0], [-1.85, 0.42, 0], 15, C.gold);
+  dottedLine([0.42, 2.72, 0], [0.42, 1.68, 0.78], 8, C.cream);
+  // Flag, deck cargo, lantern, and cannon details.
+  shipBox(voxel(0.42, 2.98, 0, 0.18, 0.18, 0.18, C.gold));
+  for (let i = 0; i < 4; i++) {
+    shipBox(voxel(0.62 + i * 0.18, 3.02 - i * 0.04, 0, 0.20, 0.16, 0.08,
+      i % 2 ? C.gold : C.red));
+  }
+  for (const x of [-1.55, -0.15, 1.35]) {
+    shipBox(voxel(x, 0.48, 0.48, 0.28, 0.30, 0.28, C.wood));
+    shipBox(voxel(x, 0.65, 0.48, 0.31, 0.06, 0.31, C.gold));
+  }
+  shipBox(voxel(-1.62, 0.52, -0.45, 0.32, 0.28, 0.32, C.hullDark));
+  shipBox(voxel(-1.62, 0.69, -0.45, 0.22, 0.20, 0.22, C.red));
+  shipBox(voxel(-1.62, 0.90, -0.45, 0.12, 0.24, 0.12, C.lantern, 1, 0, 0.8));
+  for (const side of [-1, 1]) {
+    shipBox(voxel(1.15, 0.43, side * 0.67, 0.48, 0.16, 0.16, C.black));
+    shipBox(voxel(1.42, 0.43, side * 0.67, 0.18, 0.12, 0.12, C.gold));
+  }
+  // Tiny anchor at the bow.
+  shipBox(voxel(2.12, -0.12, 0.48, 0.10, 0.42, 0.10, C.stone));
+  shipBox(voxel(2.12, -0.30, 0.48, 0.34, 0.10, 0.10, C.stone));
+
+  // ---------- Bottle glass and cork ----------
+  function bottleRadius(y) {
+    if (y < 2.70) return 5.0;
+    if (y < 4.20) return 5.0 - (y - 2.70) * (3.25 / 1.50);
+    return 1.75;
+  }
+  function glassRing(y, radius, segments, alpha = 0.13, highlight = false) {
+    for (let i = 0; i < segments; i++) {
+      const a = i * TAU / segments;
+      const x = Math.cos(a) * radius, z = Math.sin(a) * radius;
+      const isHighlight = highlight && (i % 7 === 0 || i === 2);
+      const size = radius < 2.5 ? 0.42 : 0.60;
+      addStatic(voxel(x, y, z, size, size * 0.90, size,
+        isHighlight ? C.cyan : C.glass, isHighlight ? 0.20 : alpha, 1));
+    }
+  }
+  for (let y = -3.72; y <= 2.72; y += 0.48) {
+    glassRing(y, 5.0, 52, 0.055, true);
+  }
+  // Rounded shoulder and long neck.
+  for (let y = 3.02; y <= 4.18; y += 0.38) {
+    glassRing(y, bottleRadius(y), 42, 0.07, true);
+  }
+  for (let y = 4.28; y <= 6.18; y += 0.43) {
+    glassRing(y, 1.75, 30, 0.075, true);
+  }
+  glassRing(6.25, 1.93, 32, 0.24, true);
+  glassRing(6.43, 1.93, 32, 0.20, true);
+  // Bottom cap and a few concentric base rings.
+  for (let ix = -7; ix <= 7; ix++) {
+    for (let iz = -7; iz <= 7; iz++) {
+      const x = ix * 0.58, z = iz * 0.58;
+      if (Math.hypot(x, z) > 4.25) continue;
+      addStatic(voxel(x, -3.88, z, 0.57, 0.16, 0.57, C.glass, 0.045, 1));
+    }
+  }
+  glassRing(-3.88, 4.35, 48, 0.10, true);
+  // Cork stopper, built as a voxel cylinder with a slightly domed top.
+  for (let layer = 0; layer < 4; layer++) {
+    const y = 6.55 + layer * 0.25;
+    const radius = 1.48 - layer * 0.08;
+    for (let ix = -4; ix <= 4; ix++) {
+      for (let iz = -4; iz <= 4; iz++) {
+        const x = ix * 0.32, z = iz * 0.32;
+        if (Math.hypot(x, z) > radius) continue;
+        addStatic(voxel(x, y, z, 0.32, 0.27, 0.32,
+          tint((ix + iz + layer) % 4 === 0 ? C.corkLight : C.cork, 0.90 + hash(ix + layer, iz) * 0.18)));
+      }
+    }
+  }
+  // A few bright glass glints make the transparent shell readable.
+  for (const a of [0.18, 1.55, 3.25, 4.75]) {
+    for (let y = -3.2; y < 2.5; y += 0.62) {
+      addStatic(voxel(Math.cos(a) * 5.03, y, Math.sin(a) * 5.03, 0.10, 0.42, 0.10,
+        C.white, 0.28, 1, 0.15));
+    }
+  }
+
+  // ---------- Dynamic actors ----------
+  const buoyTemplates = [
+    [voxel(0,0,0,0.34,0.30,0.34,C.red), voxel(0,0.20,0,0.36,0.10,0.36,C.white),
+     voxel(0,0.43,0,0.10,0.44,0.10,C.gold), voxel(0,0.73,0,0.25,0.20,0.25,C.red),
+     voxel(0.18,0.78,0,0.20,0.13,0.07,C.gold)]
+  ];
+  const buoyStates = [
+    { x: -1.35, z: 1.25, y: 0, velocity: 0, phase: 0.3 },
+    { x: 1.35, z: 1.45, y: 0, velocity: 0, phase: 2.1 },
+    { x: -2.75, z: -1.10, y: 0, velocity: 0, phase: 4.4 }
+  ];
+  function makeFishTemplate(body, accent) {
+    return [
+      voxel(0,0,0,0.58,0.30,0.28,body), voxel(0.34,0.02,0,0.24,0.22,0.24,tint(body,1.12)),
+      voxel(-0.38,0,0,0.24,0.25,0.18,accent), voxel(-0.55,0.15,0,0.18,0.28,0.12,accent),
+      voxel(-0.55,-0.15,0,0.18,0.20,0.12,tint(accent,0.85)),
+      voxel(0.18,0.12,0.15,0.08,0.08,0.06,C.white), voxel(0.22,0.12,0.15,0.035,0.035,0.04,C.black),
+      voxel(-0.05,0.18,0,0.20,0.12,0.20,tint(body,0.82))
+    ];
+  }
+  const fishTemplates = [
+    makeFishTemplate(C.orange, C.gold), makeFishTemplate(C.cyan, C.blue),
+    makeFishTemplate(C.pink, C.purple), makeFishTemplate(C.gold, C.orange),
+    makeFishTemplate(C.greenLight, C.greenDark), makeFishTemplate(C.purple, C.pink)
+  ];
+  const birdTemplate = [
+    voxel(0,0,0,0.32,0.20,0.22,C.white), voxel(0.20,0.02,0,0.16,0.14,0.14,C.gold),
+    voxel(-0.18,0.02,0,0.16,0.12,0.16,C.stone)
+  ];
+  const sparkleSeeds = Array.from({ length: 22 }, () => ({
+    x: (random() - 0.5) * 6.4, y: 0.6 + random() * 3.3, z: (random() - 0.5) * 6.4,
+    phase: random() * TAU, color: random() > 0.5 ? C.gold : C.cyan
+  })).filter(s => Math.hypot(s.x, s.z) < Math.min(4.0, bottleRadius(s.y) - 0.35));
+  const bubbleSeeds = Array.from({ length: 30 }, () => ({
+    x: (random() - 0.5) * 6.5, z: (random() - 0.5) * 6.5,
+    phase: random() * 4.0, speed: 0.25 + random() * 0.35, size: 0.07 + random() * 0.10
+  })).filter(s => Math.hypot(s.x, s.z) < 3.8);
+
+  let simTime = 0;
+  let paused = false;
+  let lastFrame = performance.now();
+  let shipY = waveHeight(0, 0, 0) + 0.30, shipVelocity = 0;
+  let shipPitch = 0, shipRoll = 0;
+  for (const b of buoyStates) b.y = waveHeight(b.x, b.z, 0) + 0.20;
+
+  function updatePhysics(dt, t) {
+    const targetY = waveHeight(0, 0, t) + 0.30;
+    shipVelocity += (targetY - shipY) * 23 * dt;
+    shipVelocity *= Math.exp(-4.8 * dt);
+    shipY += shipVelocity * dt;
+    const targetPitch = 0.075 * Math.sin(t * 1.35) + 0.025 * Math.sin(t * 2.2);
+    const targetRoll = 0.060 * Math.sin(t * 1.08) + 0.022 * Math.cos(t * 1.72);
+    shipPitch += (targetPitch - shipPitch) * Math.min(1, dt * 4.5);
+    shipRoll += (targetRoll - shipRoll) * Math.min(1, dt * 4.0);
+    for (const b of buoyStates) {
+      const target = waveHeight(b.x, b.z, t) + 0.20;
+      b.velocity += (target - b.y) * 28 * dt;
+      b.velocity *= Math.exp(-5.2 * dt);
+      b.y += b.velocity * dt;
+    }
+  }
+
+  function buildDynamic(t) {
+    const opaque = [];
+    const transparent = [];
+    // Layered water columns follow the same wave function as the ship physics.
+    for (const cell of oceanCells) {
+      const h = waveHeight(cell.x, cell.z, t);
+      const variation = 0.90 + hash(cell.x * 2, cell.z * 2) * 0.18;
+      transparent.push(voxel(cell.x, -2.72, cell.z, 0.45, 0.64, 0.45,
+        tint(C.deepWater, variation), 0.16, 2));
+      transparent.push(voxel(cell.x, -2.02, cell.z, 0.45, 0.64, 0.45,
+        tint(C.midWater, variation), 0.22, 2));
+      transparent.push(voxel(cell.x, -1.32, cell.z, 0.45, 0.64, 0.45,
+        tint(C.shallowWater, variation), 0.26, 2));
+      transparent.push(voxel(cell.x, h - 0.27, cell.z, 0.45, 0.34, 0.45,
+        tint(seaColor(cell, h), variation), 0.38, 2));
+      transparent.push(voxel(cell.x, h, cell.z, 0.45, 0.20, 0.45,
+        tint(seaColor(cell, h), 1.05 + variation * 0.08), 0.66, 2));
+      if (cell.foam && h > -0.58) {
+        opaque.push(voxel(cell.x + 0.08, h + 0.13, cell.z - 0.06, 0.20, 0.08, 0.20, C.foam));
+      }
+    }
+    // Ship transform is a damped spring response to the sampled wave height.
+    const shipMatrix = matMul(translation(0, shipY, 0),
+      matMul(rotationY(0.055 * Math.sin(t * 0.42)),
+        matMul(rotationX(shipRoll), rotationZ(shipPitch))));
+    for (const v of shipLocal) opaque.push(transformed(v, shipMatrix));
+    // Buoys have their own springy vertical motion and a little rocking.
+    for (const b of buoyStates) {
+      const m = matMul(translation(b.x, b.y, b.z),
+        matMul(rotationY(t * 0.18 + b.phase), rotationZ(0.09 * Math.sin(t * 1.4 + b.phase))));
+      for (const v of buoyTemplates[0]) opaque.push(transformed(v, m));
+    }
+    // Fish swim in lazy circles below the surface.
+    for (let i = 0; i < 9; i++) {
+      const template = fishTemplates[i % fishTemplates.length];
+      const direction = i % 2 ? 1 : -1;
+      const a = t * (0.20 + (i % 3) * 0.025) * direction + i * 1.71;
+      const radius = 1.45 + (i % 4) * 0.43;
+      const x = Math.cos(a) * radius, z = Math.sin(a) * radius;
+      const y = -1.30 - (i % 3) * 0.43 + Math.sin(t * 1.2 + i) * 0.10;
+      const m = matMul(translation(x, y, z), rotationY(-a + (direction > 0 ? Math.PI : 0)));
+      for (const v of template) opaque.push(transformed(v, m));
+    }
+    // Rising bubbles, each with a translucent cubic highlight.
+    for (const b of bubbleSeeds) {
+      const y = -2.85 + ((t * b.speed + b.phase) % 3.25);
+      const x = b.x + Math.sin(t * 1.4 + b.phase) * 0.08;
+      const z = b.z + Math.cos(t * 1.1 + b.phase) * 0.08;
+      transparent.push(voxel(x, y, z, b.size, b.size, b.size, C.cyan, 0.34, 3));
+      if (b.size > 0.12) transparent.push(voxel(x - 0.025, y + 0.035, z + 0.025,
+        b.size * 0.35, b.size * 0.35, b.size * 0.35, C.white, 0.48, 3));
+    }
+    // Two gulls with flapping wings, all contained by the glass.
+    for (let i = 0; i < 3; i++) {
+      const a = t * 0.16 + i * 2.2;
+      const x = Math.cos(a) * (1.7 + i * 0.35), z = Math.sin(a) * (1.7 + i * 0.35);
+      const y = 2.05 + i * 0.34 + Math.sin(t * 1.4 + i) * 0.12;
+      const m = matMul(translation(x, y, z), rotationY(-a));
+      for (const v of birdTemplate) opaque.push(transformed(v, m));
+      const flap = Math.sin(t * 4.0 + i) * 0.35;
+      const left = matMul(m, matMul(translation(-0.22, 0.05, 0), rotationZ(flap)));
+      const right = matMul(m, matMul(translation(0.22, 0.05, 0), rotationZ(-flap)));
+      opaque.push(transformed(voxel(0,0,0,0.30,0.08,0.18,C.white), left));
+      opaque.push(transformed(voxel(0,0,0,0.30,0.08,0.18,C.white), right));
+    }
+    // Gentle magical sparkles suspended in the air.
+    for (const s of sparkleSeeds) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.0 + s.phase);
+      if (pulse < 0.28) continue;
+      opaque.push(voxel(s.x, s.y + Math.sin(t + s.phase) * 0.12, s.z,
+        0.07 + pulse * 0.055, 0.07 + pulse * 0.055, 0.07 + pulse * 0.055, s.color, 1, 0, 0.75));
+    }
+    return { opaque, transparent };
+  }
+
+  // ---------- Interaction and render loop ----------
+  let theta = 0.72, phi = 1.12, distance = 21.5;
+  const target = [0, 0.65, 0];
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    theta -= (e.clientX - lastX) * 0.006;
+    phi = clamp(phi - (e.clientY - lastY) * 0.006, 0.35, 1.48);
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('pointerup', e => {
+    dragging = false;
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    distance = clamp(distance + e.deltaY * 0.012, 13, 32);
+  }, { passive: false });
+  const pauseButton = document.getElementById('pause');
+  const stormButton = document.getElementById('storm');
+  pauseButton.addEventListener('click', () => {
+    paused = !paused;
+    pauseButton.textContent = paused ? 'Resume' : 'Pause';
+    pauseButton.classList.toggle('active', paused);
+    document.getElementById('status').textContent = paused ? 'SIMULATION PAUSED' : 'LIVE SIMULATION';
+  });
+  stormButton.addEventListener('click', () => {
+    stormMode = !stormMode;
+    stormButton.textContent = stormMode ? 'Calm' : 'Storm';
+    stormButton.classList.toggle('active', stormMode);
+  });
+  document.getElementById('reset').addEventListener('click', () => {
+    theta = 0.72; phi = 1.12; distance = 21.5;
+  });
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); pauseButton.click(); }
+    if (e.code === 'KeyR') { theta = 0.72; phi = 1.12; distance = 21.5; }
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.floor(canvas.clientWidth * dpr), height = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width; canvas.height = height;
+    }
+    gl.viewport(0, 0, width, height);
+  }
+  window.addEventListener('resize', resize);
+
+  function render(now) {
+    resize();
+    const dt = Math.min((now - lastFrame) / 1000, 0.05);
+    lastFrame = now;
+    if (!paused) {
+      simTime += dt;
+      updatePhysics(dt, simTime);
+    }
+    const eye = [
+      target[0] + distance * Math.sin(phi) * Math.sin(theta),
+      target[1] + distance * Math.cos(phi),
+      target[2] + distance * Math.sin(phi) * Math.cos(theta)
+    ];
+    const view = lookAt(eye, target, [0,1,0]);
+    const projection = perspective(42 * Math.PI / 180, canvas.width / canvas.height, 0.1, 100);
+    const viewProj = matMul(projection, view);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(uniforms.viewProj, false, viewProj);
+    gl.uniform3fv(uniforms.camera, eye);
+    gl.uniform3f(uniforms.light, -0.42, 0.82, 0.36);
+    gl.uniform3f(uniforms.fog, 0.025, 0.055, 0.11);
+    const dynamic = buildDynamic(simTime);
+    const opaque = staticOpaque.concat(dynamic.opaque);
+    const transparent = staticTransparent.concat(dynamic.transparent);
+    // Back-to-front sorting keeps the glass and water layers convincing.
+    transparent.sort((a, b) => {
+      const ad = (a.m[12] - eye[0]) ** 2 + (a.m[13] - eye[1]) ** 2 + (a.m[14] - eye[2]) ** 2;
+      const bd = (b.m[12] - eye[0]) ** 2 + (b.m[13] - eye[1]) ** 2 + (b.m[14] - eye[2]) ** 2;
+      return bd - ad;
+    });
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+    gl.bindVertexArray(vao);
+    uploadAndDraw(opaque);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.disable(gl.CULL_FACE);
+    uploadAndDraw(transparent);
+    gl.depthMask(true);
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
